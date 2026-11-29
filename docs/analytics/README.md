@@ -74,9 +74,9 @@
 
 ## تسجيل المرحلتين 2 و 3 لاحقاً
 
-رقم الطلب (`order_ref` مثل `QS-0001`) يظهر في رسالة واتساب، ويُرسل مع `whatsapp_order_start`. هذا يسمح بربط الطلب بالمراحل اللاحقة بدون أي بيانات شخصية:
+رقم الطلب (`order_ref` مثل `QS-261129-K7P4X`) يظهر في رسالة واتساب مع تاريخ الطلب، ويُرسل مع `whatsapp_order_start`. هذا يسمح بربط الطلب بالمراحل اللاحقة بدون أي بيانات شخصية:
 
-- **في GA4:** إرسال `order_confirmed` ثم `purchase`، مع `transaction_id = QS-0001` و `value` = المبلغ الفعلي المدفوع، عبر GA4 Measurement Protocol من نظام المحل أو جدول بسيط. يحتاج مفتاح API Secret من GA4.
+- **في GA4:** إرسال `order_confirmed` ثم `purchase`، مع `transaction_id = QS-261129-K7P4X` و `value` = المبلغ الفعلي المدفوع، عبر GA4 Measurement Protocol من نظام المحل أو جدول بسيط. يحتاج مفتاح API Secret من GA4.
 - **في Google Ads:** استيراد التحويلات المؤكدة (Offline conversion import) بنفس رقم الطلب.
 
-> رقم الطلب يحتاج تفعيل Upstash Redis في Vercel. بدونه يُرسل `numbered=false` ولا يوجد `order_ref`.
+> رقم الطلب يُنشأ على جهاز العميل لحظة الإرسال، ولا يحتاج قاعدة بيانات. التفاصيل في `docs/orders/README.md`.

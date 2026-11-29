@@ -1,5 +1,6 @@
 import { track } from "@vercel/analytics"
 import { GA_ALLOWED_HOSTS, GA_MEASUREMENT_ID, GOOGLE_ADS_LEAD_CONVERSION } from "@/lib/constants"
+import { ORDER_NUMBER_PATTERN } from "@/lib/order-number"
 
 declare global {
   interface Window {
@@ -33,7 +34,7 @@ export function trackEvent(name: string, properties: EventProperties = {}) {
 //   2. order_confirmed (shop staff confirmed) → NOT sent from the site
 //   3. purchase (real revenue)                → NOT sent from the site
 // Stages 2 and 3 are recorded later from the shop's own records, using the
-// order reference (QS-0001…) — see docs/analytics/README.md.
+// order number (QS-261129-K7P4X) — see docs/analytics/README.md.
 export type GaEventName = "view_fabric" | "select_fabric" | "design_thobe" | "whatsapp_click" | "whatsapp_order_start"
 
 const GA_PARAMS = new Set([
@@ -52,8 +53,8 @@ const GA_PARAMS = new Set([
   "order_ref",
 ])
 
-/** Order references look like QS-0001; anything else is dropped. */
-const ORDER_REF = /^QS-\d{4,8}$/
+/** Order references must match the site's own order-number format; anything else is dropped. */
+const ORDER_REF = ORDER_NUMBER_PATTERN
 
 /** Rejects anything that could be personal data (phone-like digit runs, e-mails) and long text. */
 function safeValue(v: unknown): string | number | boolean | undefined {

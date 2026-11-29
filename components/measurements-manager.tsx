@@ -137,11 +137,12 @@ export function MeasurementsManager() {
   }
 
   const reorderFabricProduct = PRODUCTS.find((p) => p.slug === reorderFabric)
-  const reorderMessage = (number?: string) =>
+  const reorderMessage = (number?: string, orderedAt?: Date) =>
     profile
       ? buildOrderMessage({
           kind: "reorder",
           orderNumber: number,
+          orderedAt,
           name: profile.name,
           phone: profile.phone,
           city: profile.city,
@@ -175,8 +176,7 @@ export function MeasurementsManager() {
     if (!profile) return
     const unit = reorderFabricProduct?.price
     await reorder.send({
-      kind: "reorder",
-      buildUrl: (number) => whatsappHref(reorderMessage(number ?? undefined)),
+      buildUrl: (number, orderedAt) => whatsappHref(reorderMessage(number, orderedAt)),
       // Once per re-order, only when WhatsApp actually opened (a lead, not a sale).
       onFirstOpen: (orderId, number) =>
         trackWhatsAppOrderStart(orderId, "whatsapp_reorder", "measurements_reorder", {
