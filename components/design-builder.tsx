@@ -231,7 +231,7 @@ export function DesignBuilder() {
   // One order = one random id (see useOrderSubmission); editing anything starts a new order.
   const order = useOrderSubmission(JSON.stringify(orderDetails))
   const { sent, sending, orderNumber } = order
-  const message = buildOrderMessage({ ...orderDetails, orderNumber: orderNumber ?? undefined })
+  const message = buildOrderMessage({ ...orderDetails, orderNumber: orderNumber ?? undefined, orderedAt: order.orderedAt ?? undefined })
 
   const sectionIssues = SECTION_KEYS.map((k) => ({ key: k, error: sectionError(k, st) })).filter((x) => x.error)
   const custErr = customerErrors(customer)
@@ -295,8 +295,7 @@ export function DesignBuilder() {
     }
     const unit = getProduct(st.fabric)?.price
     const outcome = await order.send({
-      kind: "design",
-      buildUrl: (number) => whatsappHref(buildOrderMessage({ ...orderDetails, orderNumber: number ?? undefined })),
+      buildUrl: (number, orderedAt) => whatsappHref(buildOrderMessage({ ...orderDetails, orderNumber: number, orderedAt })),
       // Runs once per order, only when WhatsApp actually opened. Opening WhatsApp is a
       // lead, not a confirmed order or a sale.
       onFirstOpen: (orderId, number) =>
@@ -482,7 +481,7 @@ export function DesignBuilder() {
 
               <details className="rounded-2xl bg-ivory p-4">
                 <summary className="cursor-pointer font-semibold text-navy">معاينة رسالة واتساب</summary>
-                {!orderNumber && <p className="mt-3 text-xs text-muted-foreground">يُضاف رقم الطلب (مثل QS-0001) تلقائياً عند الإرسال.</p>}
+                {!orderNumber && <p className="mt-3 text-xs text-muted-foreground">يُضاف رقم الطلب (مثل QS-261129-K7P4X) وتاريخه تلقائياً عند الإرسال.</p>}
                 <pre className="mt-3 whitespace-pre-wrap break-words font-sans text-sm text-navy" data-testid="message-preview">
                   {message}
                 </pre>

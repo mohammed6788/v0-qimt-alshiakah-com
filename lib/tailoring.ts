@@ -2,6 +2,7 @@
 // order-message builder shared by every ordering flow on the site.
 
 import { BRAND, SHOW_PRICES, formatPrice, type Product } from "@/lib/constants"
+import { formatOrderDate } from "@/lib/order-number"
 
 export type Option = { id: string; label: string; hint?: string; image?: string }
 
@@ -145,8 +146,10 @@ export function hasMeasurements(m: Measurements | undefined) {
 // ── Unified WhatsApp message ──────────────────────────────────
 export type OrderDetails = {
   kind: "design" | "fabric" | "reorder" | "measurements"
-  /** Sequential number issued by /api/orders (never generated client-side). */
+  /** Order number created when the order is sent (see lib/order-number.ts), e.g. QS-261129-K7P4X. */
   orderNumber?: string
+  /** When the order was sent; shown in Yemen time. */
+  orderedAt?: Date
   name?: string
   phone?: string
   city?: string
@@ -195,6 +198,7 @@ export function buildOrderMessage(o: OrderDetails) {
   const lines: string[] = []
   lines.push(`*${KIND_TITLE[o.kind]} – ${BRAND.name}*`)
   if (o.orderNumber) lines.push(`رقم الطلب: ${o.orderNumber}`)
+  if (o.orderedAt) lines.push(`تاريخ الطلب: ${formatOrderDate(o.orderedAt)}`)
   lines.push("")
 
   const customer: string[] = []

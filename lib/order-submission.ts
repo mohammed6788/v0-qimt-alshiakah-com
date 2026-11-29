@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useRef, useState } from "react"
-import { openPendingWindow, requestOrderNumber } from "@/lib/order-number"
+import { generateOrderNumber, openPendingWindow } from "@/lib/order-number"
 
 /**
  * One order the customer is sending through WhatsApp.
@@ -13,8 +13,9 @@ import { openPendingWindow, requestOrderNumber } from "@/lib/order-number"
 type Attempt = {
   id: string
   fingerprint: string
-  number: string | null
-  numberRequested: boolean
+  /** Created on the device when the order is first sent (no server, never unavailable). */
+  number: string
+  orderedAt: Date
   counted: boolean
 }
 
@@ -29,17 +30,16 @@ function newId() {
 }
 
 type SendArgs = {
-  kind: "design" | "reorder"
-  /** Builds the final wa.me URL once the order number is known (or unavailable). */
-  buildUrl: (orderNumber: string | null) => string
+  /** Builds the final wa.me URL with the order number and date. */
+  buildUrl: (orderNumber: string, orderedAt: Date) => string
   /** Called exactly once per order, only when WhatsApp was actually opened. */
-  onFirstOpen: (orderId: string, orderNumber: string | null) => void
+  onFirstOpen: (orderId: string, orderNumber: string) => void
 }
 
 /**
  * Sending an order to WhatsApp, with:
- * - double taps → one order, one count, one number;
- * - edits after sending → a new order (new id and number, so numbers never repeat);
+ * - double taps → one order, one count, one number and date;
+ * - edits after sending → a new order (new id, number and date);
  * - `startNewOrder()` → a separate order with the same details, counted on its own;
  * - a closed/blocked WhatsApp tab → nothing counted; retrying keeps the same number.
  */
@@ -53,19 +53,16 @@ export function useOrderSubmission(fingerprint: string) {
   const current = attempt && attempt.fingerprint === fingerprint ? attempt : null
 
   const send = useCallback(
-    async ({ kind, buildUrl, onFirstOpen }: SendArgs): Promise<SendOutcome> => {
+    async ({ buildUrl, onFirstOpen }: SendArgs): Promise<SendOutcome> => {
       if (busy.current) return "busy"
       busy.current = true
       const win = openPendingWindow()
       setSending(true)
-      let a: Attempt = current ?? { id: newId(), fingerprint, number: null, numberRequested: false, counted: false }
+      // The same order keeps its number and date across retries and repeat taps.
+      const now = new Date()
+      let a: Attempt = current ?? { id: newId(), fingerprint, number: generateOrderNumber(now), orderedAt: now, counted: false }
       try {
-        // Ask for a number once per order; if the service failed and nothing was sent yet,
-        // a retry asks again (the number must match the message the customer sends).
-        if (!a.numberRequested || (a.number === null && !a.counted)) {
-          a = { ...a, number: await requestOrderNumber(kind), numberRequested: true }
-        }
-        const url = buildUrl(a.number)
+        const url = buildUrl(a.number, a.orderedAt)
         let outcome: SendOutcome
         if (win && !win.closed) {
           try {
@@ -116,6 +113,7 @@ export function useOrderSubmission(fingerprint: string) {
     /** The last tap did not open WhatsApp (tab closed): nothing was counted. */
     cancelled: lastOutcome?.outcome === "cancelled" && lastOutcome.fingerprint === fingerprint && !current?.counted,
     orderNumber: current?.number ?? null,
+    orderedAt: current?.orderedAt ?? null,
     send,
     startNewOrder,
   }
