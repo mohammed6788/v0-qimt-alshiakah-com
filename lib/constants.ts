@@ -71,17 +71,7 @@ export const SOCIAL_LINKS = [
   { id: "x", label: "إكس", href: CONTACT.x },
 ] as const
 
-// ─────────────────────────────────────────────────────────────
-// CUSTOMER REVIEWS — direct links to individual reviews on the shop's Google
-// Maps listing, supplied by the owner. Only links are stored: no names, texts
-// or star ratings are shown on the site, so nothing can be misquoted.
-// ─────────────────────────────────────────────────────────────
-export const REVIEW_LINKS: readonly string[] = [
-  "https://maps.app.goo.gl/7KVVLaCw8jx8qdxv5",
-  "https://maps.app.goo.gl/Lm2H7HaXSdc1j36o9",
-  "https://maps.app.goo.gl/pgpAC9wgoGKSNURW9",
-  "https://maps.app.goo.gl/rCgXqEDZ9jC9mW7m8",
-]
+// Customer reviews (Google Maps links + their real text) live in lib/reviews.ts.
 
 /** Google Analytics 4 stream for qimt-alshiakah.com (overridable with NEXT_PUBLIC_GA_ID). */
 export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_ID?.trim() || "G-9ZFZYLX60X"
@@ -189,6 +179,32 @@ export type Product = {
   colorOptions?: ColorOption[]
   /** Pattern id (see PATTERNS) that this fabric has by nature; preselected in the designer. */
   pattern?: string
+  /** Technical details shown on the card and fabric page — only the ones filled in appear. */
+  specs?: FabricSpecs
+}
+
+// ─────────────────────────────────────────────────────────────
+// FABRIC SPECS — fill these in from the shop's real knowledge of each fabric
+// (in PRODUCTS below). Leave a field out rather than guess: an empty field is
+// simply not shown. Examples of values:
+//   weight:   "خفيف" | "متوسط" | "ثقيل"
+//   season:   "صيفي" | "شتوي" | "لكل المواسم"
+//   feel:     "ناعم جداً" | "ناعم" | "متماسك"
+//   wrinkles: "مقاوم للتجعد" | "يحتاج كيّاً خفيفاً"
+// ─────────────────────────────────────────────────────────────
+export type FabricSpecs = { weight?: string; season?: string; feel?: string; wrinkles?: string }
+
+export const SPEC_LABELS: Record<keyof FabricSpecs, string> = {
+  weight: "السماكة",
+  season: "الموسم",
+  feel: "الملمس",
+  wrinkles: "التجعد",
+}
+
+export function specEntries(specs?: FabricSpecs) {
+  return (Object.keys(SPEC_LABELS) as (keyof FabricSpecs)[])
+    .filter((k) => specs?.[k])
+    .map((k) => ({ key: k, label: SPEC_LABELS[k], value: specs![k]! }))
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -218,7 +234,7 @@ export const PRODUCTS: Product[] = [
     id: 8,
     slug: "bisht-threads",
     title: "خيوط البشت",
-    description: "النقشة الأكثر طلباً، متوفرة بـ20 لوناً",
+    description: "النقشة الأكثر طلباً لدينا، بنسيج خيوط البشت المميز",
     type: "خيوط البشت",
     tag: "الأكثر طلباً",
     currency: "ر.ي",
@@ -241,7 +257,7 @@ export const PRODUCTS: Product[] = [
     id: 2,
     slug: "semiramis-pure",
     title: "سميرا أميس الصافي",
-    description: "رقم 1 · متوفر بأكثر من 20 لوناً، يبدأ من الأبيض",
+    description: "رقم 1 لدينا: قماش سادة بتشكيلة ألوان واسعة تبدأ من الأبيض",
     type: "سميرا أميس",
     currency: "ر.ي",
     image: "/fabrics/semiramis-colors.webp",
@@ -251,10 +267,11 @@ export const PRODUCTS: Product[] = [
     id: 3,
     slug: "korean-striped",
     title: "كوري مقلم",
-    description: "قماش كوري بنقشة مقلّمة، متوفر بـ20 لوناً",
+    description: "قماش كوري بخطوط طولية ناعمة بلون القماش نفسه",
     type: "كوري",
     origin: "كوريا",
     currency: "ر.ي",
+    image: "/fabrics/korean-striped.webp",
     colorOptions: KOREAN_COLORS,
     pattern: "striped",
   },
@@ -262,28 +279,30 @@ export const PRODUCTS: Product[] = [
     id: 4,
     slug: "chinese-premium",
     title: "صيني ممتاز",
-    description: "قماش صيني بجودة ممتازة، متوفر بـ20 لوناً",
+    description: "قماش صيني سادة بجودة ممتازة وسعر مناسب",
     type: "صيني",
     origin: "الصين",
     currency: "ر.ي",
-    image: "/fabrics/plain-colors.webp",
+    image: "/fabrics/chinese-premium.webp",
     colorOptions: CHINESE_COLORS,
   },
   {
     id: 5,
     slug: "winter-checks",
     title: "شتوي كاروهات",
-    description: "قماش شتوي بنقشة كاروهات، متوفر بـ20 لوناً",
+    description: "قماش شتوي بنقشة كاروهات لأيام البرد",
     type: "شتوي",
     currency: "ر.ي",
+    image: "/fabrics/winter-checks.webp",
     colorOptions: WINTER_COLORS,
     pattern: "checks",
+    specs: { season: "شتوي" },
   },
   {
     id: 6,
     slug: "honeycomb-formal",
     title: "خلية النحل الرسمي",
-    description: "قماش بنقشة خلية النحل، متوفر بـ10 ألوان",
+    description: "نسيج خلية النحل البارز، للإطلالة الرسمية والمناسبات",
     type: "خلية النحل",
     currency: "ر.ي",
     image: "/fabrics/honeycomb-colors.webp",
@@ -294,10 +313,10 @@ export const PRODUCTS: Product[] = [
     id: 7,
     slug: "honeycomb-striped",
     title: "خلية مع مقلم",
-    description: "خلية النحل مع خطوط مقلّمة، متوفر بـ10 ألوان",
+    description: "نسيج خلية النحل مع خطوط طولية رفيعة",
     type: "خلية مع مقلم",
     currency: "ر.ي",
-    image: "/fabrics/honeycomb-striped-colors.webp",
+    image: "/fabrics/honeycomb-striped-closeup.webp",
     colorOptions: HONEYCOMB_STRIPED_COLORS,
     pattern: "honeycomb_striped",
   },

@@ -20,7 +20,7 @@ export function ProductsSection() {
             <ArrowLeft className="size-5" aria-hidden="true" />
           </TrackedLink>
         </div>
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="cards-centered mt-8">
           {featured.map((p) => (
             <FabricCard key={p.id} product={p} />
           ))}

@@ -143,7 +143,7 @@ export function FabricCatalog() {
       </div>
 
       {results.length > 0 ? (
-        <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="cards-centered mt-5">
           {results.map((p, i) => (
             <FabricCard key={p.id} product={p} priority={i < 2} />
           ))}

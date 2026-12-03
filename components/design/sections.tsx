@@ -206,7 +206,7 @@ export function ImageOptionGrid({
         <Tile key={o.id} selected={value === o.id} onSelect={() => onChange(o.id)} label={o.hint ? `${o.label} – ${o.hint}` : o.label} className="flex-col items-center p-3">
           {o.image && (
             <span className="relative block aspect-square w-full max-w-[120px] overflow-hidden rounded-xl bg-white">
-              <Image src={o.image} alt="" fill sizes="120px" className="object-contain p-1" />
+              <Image src={o.image} alt="" fill sizes={OPTION_IMAGE_SIZES} className="object-contain p-1" />
             </span>
           )}
           <span className="mt-2 text-center font-medium text-navy">{o.label}</span>
@@ -237,6 +237,9 @@ function ErrorText({ show, text }: { show?: boolean; text: string }) {
     </p>
   )
 }
+
+/** Rendered size of the collar/cuff/placket/pocket drawings — shared with their preloading in the designer. */
+export const OPTION_IMAGE_SIZES = "120px"
 
 function SubHeading({ children }: { children: React.ReactNode }) {
   return <h3 className="type-title mb-3 mt-6 text-navy first:mt-0">{children}</h3>
@@ -385,8 +388,12 @@ export function ColorSection({ st, set, showErrors }: SectionProps) {
 function PatternPicker({ st, set }: SectionProps) {
   return (
     <>
-      <SubHeading>النقشة (اختياري)</SubHeading>
-      <div role="radiogroup" aria-label="النقشة" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <SubHeading>نقشة النسيج (اختياري)</SubHeading>
+      <p id="pattern-help" className="-mt-1 mb-3 text-sm text-muted-foreground text-pretty">
+        النقشة هي شكل الخيوط داخل القماش، مثل خيوط البشت أو خلية النحل، وليست نوع القماش الذي اخترته في الخطوة الأولى.
+        إذا كان لقماشك نقشة معروفة نحددها لك تلقائياً، ويمكنك تركها فارغة ليؤكدها فريقنا معك.
+      </p>
+      <div role="radiogroup" aria-label="نقشة النسيج" aria-describedby="pattern-help" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {PATTERNS.map((o) => (
           <Tile
             key={o.id}

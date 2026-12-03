@@ -14,6 +14,8 @@ export const THOBE_STYLES: Option[] = [
   { id: "qatari", label: "تفصيل قطري" },
   { id: "kuwaiti", label: "تفصيل كويتي" },
   { id: "emirati", label: "تفصيل إماراتي" },
+  // Added 3 Dec 2026 at the owner's request (listed among the shop's cuts).
+  { id: "omani", label: "تفصيل عُماني" },
 ]
 
 // Colors approved by the shop. Availability per fabric is confirmed on order.

@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import Image from "next/image"
+import Image, { getImageProps } from "next/image"
 import { ArrowLeft, ArrowRight, ClipboardList, Pencil } from "lucide-react"
 import { WhatsAppIcon } from "@/components/site/brand-icons"
 import { EditSheet } from "@/components/design/edit-sheet"
@@ -13,6 +13,7 @@ import {
   ColorSection,
   FabricSection,
   MeasureSection,
+  OPTION_IMAGE_SIZES,
   PocketSection,
   QuantityStepper,
   SleeveSection,
@@ -174,6 +175,30 @@ export function DesignBuilder() {
       document.removeEventListener("focusin", onIn)
       document.removeEventListener("focusout", onOut)
     }
+  }, [])
+
+  // Warm the browser cache with the collar, cuff, placket and pocket drawings while the
+  // customer is still on the first steps, so later steps show them instantly. Uses the exact
+  // same optimized URLs and `sizes` as the tiles, so the browser picks the same file.
+  useEffect(() => {
+    const urls = [...COLLARS, ...SLEEVES, ...BUTTONS, ...POCKETS].flatMap((o) => (o.image ? [o.image] : []))
+    const warm = () => {
+      for (const src of urls) {
+        const { props } = getImageProps({ src, alt: "", fill: true, sizes: OPTION_IMAGE_SIZES })
+        const img = new window.Image()
+        img.decoding = "async"
+        if (props.sizes) img.sizes = props.sizes
+        if (props.srcSet) img.srcset = props.srcSet
+        img.src = props.src
+      }
+    }
+    // Safari has no requestIdleCallback.
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warm, { timeout: 2500 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const t = setTimeout(warm, 1200)
+    return () => clearTimeout(t)
   }, [])
 
   useEffect(() => {
@@ -343,8 +368,15 @@ export function DesignBuilder() {
       {/* Progress */}
       <div className="card-surface -mt-8 p-4 sm:-mt-10 sm:p-5">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-semibold text-navy">
-            الخطوة {step + 1} من {STEPS.length}
+          <p className="text-sm font-semibold text-navy" data-testid="step-counter">
+            {current.id === "review" ? (
+              <>الخطوة الأخيرة: المراجعة والإرسال</>
+            ) : (
+              <>
+                الخطوة {step + 1} من {SECTION_KEYS.length}
+                <span className="font-normal text-muted-foreground"> · {current.short}</span>
+              </>
+            )}
           </p>
           <button
             type="button"
@@ -356,8 +388,9 @@ export function DesignBuilder() {
           </button>
         </div>
         <div className="mt-3 flex gap-1" aria-hidden="true">
-          {STEPS.map((s, i) => (
-            <span key={s.id} className={cn("h-1.5 flex-1 rounded-full transition-colors duration-300", i <= step ? "bg-navy" : "bg-silver-light", i === step && "bg-sky")} />
+          {/* One segment per section (7); on the final review step they are all complete. */}
+          {SECTION_KEYS.map((k, i) => (
+            <span key={k} className={cn("h-1.5 flex-1 rounded-full transition-colors duration-300", i <= step ? "bg-navy" : "bg-silver-light", i === step && "bg-sky")} />
           ))}
         </div>
         <ol className="mt-3 hidden gap-1 md:flex" aria-label="خطوات التصميم">
@@ -541,7 +574,7 @@ export function DesignBuilder() {
           <div className="mb-3 flex items-center justify-between">
             <h2 className="type-h3 text-navy">ملخص ثوبك</h2>
             <span className="text-xs font-semibold text-muted-foreground">
-              {doneCount}/{SECTION_KEYS.length}
+              اكتمل {doneCount} من {SECTION_KEYS.length}
             </span>
           </div>
           {product && (
