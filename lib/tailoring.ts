@@ -14,6 +14,8 @@ export const THOBE_STYLES: Option[] = [
   { id: "qatari", label: "تفصيل قطري" },
   { id: "kuwaiti", label: "تفصيل كويتي" },
   { id: "emirati", label: "تفصيل إماراتي" },
+  // Added 4 Dec 2026 at the owner's request.
+  { id: "yemeni", label: "تفصيل يمني" },
 ]
 
 // Colors approved by the shop. Availability per fabric is confirmed on order.
@@ -53,7 +55,7 @@ export const SLEEVES: Option[] = [
   { id: "plain", label: "سادة", image: img("cuff-plain") },
   { id: "plain_open", label: "سادة مفتوح", image: img("cuff-plain-open") },
   { id: "cufflink_formal", label: "كبك رسمي", image: img("cuff-formal") },
-  { id: "cufflink_french", label: "كبك فرنسي", hint: "يدجبزور", image: img("cuff-french") },
+  { id: "cufflink_french", label: "كبك فرنسي", hint: "يد جبزور", image: img("cuff-french") },
   { id: "half_sleeve", label: "نص كم" },
 ]
 

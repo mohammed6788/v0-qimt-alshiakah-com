@@ -10,7 +10,7 @@ import { WhatsAppIcon } from "@/components/site/brand-icons"
 import { TrackView } from "@/components/track-view"
 import { TrackedLink } from "@/components/tracked-link"
 import { JsonLd } from "@/components/json-ld"
-import { BRAND, PRODUCTS, SHOW_PRICES, SITE_URL, getProduct, whatsappHref, colorCount } from "@/lib/constants"
+import { BRAND, PRODUCTS, SHOW_PRICES, SITE_URL, getProduct, whatsappHref, colorCount, specEntries } from "@/lib/constants"
 import { EVENTS } from "@/lib/analytics"
 import { breadcrumbSchema } from "@/lib/breadcrumbs"
 import { pageOpenGraph } from "@/lib/seo"
@@ -55,6 +55,9 @@ export default async function FabricDetailPage({ params }: Params) {
     ...(product.image && { image: `${SITE_URL}${product.image}` }),
     category: "أقمشة ثياب رجالية",
     ...(product.origin && { countryOfOrigin: product.origin }),
+    ...(specEntries(product.specs).length > 0 && {
+      additionalProperty: specEntries(product.specs).map((s) => ({ "@type": "PropertyValue", name: s.label, value: s.value })),
+    }),
     brand: { "@type": "Brand", name: BRAND.name },
     ...(SHOW_PRICES && product.price !== undefined ? { offers: {
       "@type": "Offer",
@@ -62,13 +65,15 @@ export default async function FabricDetailPage({ params }: Params) {
       priceCurrency: "YER",
       url: `${SITE_URL}/fabrics/${product.slug}`,
       seller: { "@id": `${SITE_URL}/#business` },
-      ...(product.availability && {
-        availability: {
-          in_stock: "https://schema.org/InStock",
-          limited: "https://schema.org/LimitedAvailability",
-          out_of_stock: "https://schema.org/OutOfStock",
-        }[product.availability],
-      }),
+      // Each thobe is tailored per order. Until the shop confirms a fabric's stock in
+      // lib/constants.ts, say exactly that (MadeToOrder) rather than claim InStock.
+      availability: product.availability
+        ? {
+            in_stock: "https://schema.org/InStock",
+            limited: "https://schema.org/LimitedAvailability",
+            out_of_stock: "https://schema.org/OutOfStock",
+          }[product.availability]
+        : "https://schema.org/MadeToOrder",
     } } : {}),
   }
 
@@ -120,6 +125,18 @@ export default async function FabricDetailPage({ params }: Params) {
                       <dd className="type-title mt-1 text-navy">{product.origin}</dd>
                     </div>
                   )}
+                  {!!product.colorOptions?.length && (
+                    <div>
+                      <dt className="text-xs text-muted-foreground">الألوان المصوّرة</dt>
+                      <dd className="type-title num mt-1 text-navy">{colorCount(product.colorOptions.length)}</dd>
+                    </div>
+                  )}
+                  {specEntries(product.specs).map((s) => (
+                    <div key={s.key}>
+                      <dt className="text-xs text-muted-foreground">{s.label}</dt>
+                      <dd className="type-title mt-1 text-navy">{s.value}</dd>
+                    </div>
+                  ))}
                 </dl>
                 <p className="mt-4 border-t border-navy/10 pt-4 text-sm text-muted-foreground">
                   توفّر اللون وموعد التسليم يؤكدهما فريقنا عبر واتساب قبل اعتماد الطلب.

@@ -109,6 +109,12 @@
   [id] {
     scroll-margin-top: 5.5rem;
   }
+  /* Phones: keep a focused field clear of the fixed bottom bar (designer / sticky CTAs). */
+  @media (max-width: 39.99rem) {
+    html {
+      scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+    }
+  }
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,
@@ -124,6 +130,43 @@
 }
 
 @layer components {
+  /* Card grid whose incomplete last row is centered instead of leaving an empty slot
+     (e.g. 8 fabrics in 3 columns → 3 · 3 · 2 centered). 1 column → 2 (sm) → 3 (lg). */
+  .cards-centered {
+    --cards-gap: 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--cards-gap);
+  }
+  .cards-centered > * {
+    width: 100%;
+  }
+  @media (min-width: 40rem) {
+    .cards-centered > * {
+      width: calc((100% - var(--cards-gap)) / 2);
+    }
+  }
+  @media (min-width: 64rem) {
+    .cards-centered > * {
+      width: calc((100% - 2 * var(--cards-gap)) / 3);
+    }
+  }
+  /* <select>: one consistent chevron on every browser (iOS included), drawn at the
+     inline end with room around it so it never touches the text or the border. */
+  select.field-input {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-inline-end: 2.75rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23011d45' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: 1.125rem;
+    background-position: right 1rem center;
+    cursor: pointer;
+  }
+  [dir="rtl"] select.field-input {
+    background-position: left 1rem center;
+  }
   .container-site {
     @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
   }

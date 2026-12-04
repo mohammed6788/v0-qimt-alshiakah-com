@@ -15,6 +15,14 @@ const nextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
         ],
       },
+      {
+        // Keep Vercel hostnames (v0-qimt-alshiakah-com.vercel.app and every preview) out of
+        // search results; only https://qimt-alshiakah.com is indexed. A redirect is not used
+        // so that preview links keep working for review before publishing.
+        source: "/(.*)",
+        has: [{ type: "host", value: "(?<vercelHost>.+\\.vercel\\.app)" }],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
     ]
   },
 }

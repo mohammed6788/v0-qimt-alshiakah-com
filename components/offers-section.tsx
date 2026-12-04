@@ -23,7 +23,7 @@ export function OffersSection() {
           </div>
         </div>
 
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="cards-centered mt-8 [--cards-gap:1rem]">
           {offers.map((p) => {
             const save = p.compareAtPrice! - p.price!
             const pct = Math.round((save / p.compareAtPrice!) * 100)

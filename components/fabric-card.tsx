@@ -1,5 +1,5 @@
 import { FabricImage } from "@/components/fabric-image"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, Palette } from "lucide-react"
 import { WhatsAppLink } from "@/components/whatsapp-link"
 import { TrackedLink } from "@/components/tracked-link"
 import { WhatsAppIcon } from "@/components/site/brand-icons"
@@ -9,7 +9,9 @@ import {
   PRICE_LABEL,
   PRICE_ON_REQUEST,
   SHOW_PRICES,
+  colorCount,
   formatPrice,
+  specEntries,
   whatsappHref,
   type Product,
 } from "@/lib/constants"
@@ -50,6 +52,29 @@ export function AvailabilityBadge({ product, className }: { product: Product; cl
       />
       {a ? AVAILABILITY_LABEL[a] : AVAILABILITY_UNKNOWN}
     </span>
+  )
+}
+
+/** Short technical facts: number of photographed colors + only the specs that were filled in. */
+export function FabricFacts({ product, className }: { product: Product; className?: string }) {
+  const colors = product.colorOptions?.length ?? 0
+  const specs = specEntries(product.specs)
+  if (!colors && !specs.length) return null
+  return (
+    <ul className={cn("flex flex-wrap gap-1.5 text-xs", className)} aria-label="مواصفات القماش">
+      {colors > 0 && (
+        <li className="inline-flex items-center gap-1 rounded-full bg-sky-soft px-2.5 py-1 font-semibold text-navy-soft">
+          <Palette className="size-3.5" aria-hidden="true" />
+          <span className="num">{colorCount(colors)}</span>
+        </li>
+      )}
+      {specs.map((s) => (
+        <li key={s.key} className="rounded-full bg-silver-light px-2.5 py-1 text-navy">
+          <span className="text-muted-foreground">{s.label}: </span>
+          <span className="font-semibold">{s.value}</span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -122,6 +147,7 @@ export function FabricCard({ product, priority }: { product: Product; priority?:
           </TrackedLink>
         </h3>
         <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{product.description}</p>
+        <FabricFacts product={product} className="mt-3" />
 
         {SHOW_PRICES && (
           <div className="mt-4 border-t border-navy/10 pt-4">
