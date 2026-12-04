@@ -214,6 +214,7 @@ export function specEntries(specs?: FabricSpecs) {
 // A fabric missing here shows "السعر عند الطلب".
 // ─────────────────────────────────────────────────────────────
 export const PRICES: Record<string, { base: number; sale?: number }> = {
+  "bisht-threads": { base: 50000, sale: 45000 }, // set by the owner, 4 Dec 2026
   "japanese-white": { base: 80000, sale: 75000 },
   "semiramis-pure": { base: 45000, sale: 38000 },
   "korean-striped": { base: 45000, sale: 40000 },

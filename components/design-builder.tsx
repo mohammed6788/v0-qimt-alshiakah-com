@@ -129,7 +129,6 @@ export function DesignBuilder() {
   const [editDraft, setEditDraft] = useState<DesignState>(initialDesign)
   const [editErrors, setEditErrors] = useState(false)
   const [summaryOpen, setSummaryOpen] = useState(false)
-  const [inputFocused, setInputFocused] = useState(false)
   const topRef = useRef<HTMLDivElement>(null)
   const firstStepRender = useRef(true)
   const designTracked = useRef(false)
@@ -161,21 +160,6 @@ export function DesignBuilder() {
   useEffect(() => {
     if (hydrated) saveDraft(st)
   }, [st, hydrated])
-
-  // Hide the sticky bar while the on-screen keyboard is likely open.
-  useEffect(() => {
-    const isField = (el: EventTarget | null) =>
-      el instanceof HTMLElement &&
-      (el.tagName === "TEXTAREA" || el.tagName === "SELECT" || (el.tagName === "INPUT" && !["checkbox", "radio", "button"].includes((el as HTMLInputElement).type)))
-    const onIn = (e: FocusEvent) => isField(e.target) && setInputFocused(true)
-    const onOut = () => setInputFocused(false)
-    document.addEventListener("focusin", onIn)
-    document.addEventListener("focusout", onOut)
-    return () => {
-      document.removeEventListener("focusin", onIn)
-      document.removeEventListener("focusout", onOut)
-    }
-  }, [])
 
   // Warm the browser cache with the collar, cuff, placket and pocket drawings while the
   // customer is still on the first steps, so later steps show them instantly. Uses the exact
@@ -361,7 +345,9 @@ export function DesignBuilder() {
   ]
   const doneCount = SECTION_KEYS.filter((k) => !sectionError(k, st)).length
 
-  const stickyHidden = inputFocused || editKey !== null || summaryOpen
+  // The bar stays visible while typing too (on iPhone, focus can linger after the keyboard
+  // closes, which used to leave the bar hidden). It only steps aside for the edit/summary sheets.
+  const stickyHidden = editKey !== null || summaryOpen
 
   return (
     <div ref={topRef} className="scroll-mt-24">

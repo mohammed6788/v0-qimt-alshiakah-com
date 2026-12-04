@@ -109,6 +109,12 @@
   [id] {
     scroll-margin-top: 5.5rem;
   }
+  /* Phones: keep a focused field clear of the fixed bottom bar (designer / sticky CTAs). */
+  @media (max-width: 39.99rem) {
+    html {
+      scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+    }
+  }
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,
