@@ -17,13 +17,20 @@ export function MeasurementFields({ value, onChange, showErrors, enforceRequired
   return (
     <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4">
       {MEASUREMENT_FIELDS.map((f) => {
-        const required = REQUIRED_MEASUREMENTS.includes(f.key)
-        const err = showErrors ? measurementError(f.key, value[f.key], required && enforceRequired) : ""
+        const basic = REQUIRED_MEASUREMENTS.includes(f.key)
+        // Basic fields are mandatory only where enforced (designer). On /measurements one value
+        // is enough ("اكتب ما تعرفه منها"), so they carry no asterisk there.
+        const required = basic && enforceRequired
+        const err = showErrors ? measurementError(f.key, value[f.key], required) : ""
         return (
           <label key={f.key} className="block min-w-0">
             <span className="field-label">
               {f.label}
-              {required ? <span className="text-destructive"> *</span> : <span className="text-xs font-normal text-muted-foreground"> (اختياري)</span>}
+              {required ? (
+                <span className="text-destructive"> *</span>
+              ) : basic ? null : (
+                <span className="text-xs font-normal text-muted-foreground"> (اختياري)</span>
+              )}
             </span>
             <span className="relative block">
               <input

@@ -1,3 +1,4 @@
+import Image from "next/image"
 import { ChevronDown } from "lucide-react"
 import { JsonLd } from "@/components/json-ld"
 import { FAQ } from "@/lib/faq"
@@ -24,6 +25,12 @@ export function FaqSection() {
             كل ما تحتاج معرفته قبل طلبك
           </h2>
           <p className="mt-3 text-muted-foreground text-pretty">مدة التفصيل، أنواع القَصّات، المقاسات، والتوصيل لخارج المكلا.</p>
+          <figure className="mt-6 overflow-hidden rounded-3xl bg-ivory">
+            <span className="relative block aspect-[4/3] w-full">
+              <Image src="/services-kids-thobe.webp" alt="ثوب أطفال أبيض بياقة سعودية وجيب صدر" fill sizes="(max-width: 1024px) 100vw, 40vw" className="object-cover object-top" />
+            </span>
+            <figcaption className="px-5 py-4 font-semibold text-navy">نفصّل ثياب العرسان والأطفال حسب المقاس</figcaption>
+          </figure>
         </div>
         <div className="space-y-3">
           {FAQ.map((f) => (

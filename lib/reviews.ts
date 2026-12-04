@@ -29,9 +29,41 @@ export type Review = {
 }
 
 export const REVIEWS: readonly Review[] = [
-  // TODO(owner): paste author, rating and text from Google Maps for each review below.
-  { url: "https://maps.app.goo.gl/7KVVLaCw8jx8qdxv5" },
-  { url: "https://maps.app.goo.gl/Lm2H7HaXSdc1j36o9" },
-  { url: "https://maps.app.goo.gl/pgpAC9wgoGKSNURW9" },
-  { url: "https://maps.app.goo.gl/rCgXqEDZ9jC9mW7m8" },
+  // Copied as-is from the reviews on Google Maps (screenshots sent by the owner, 4 Dec 2026).
+  // Each url was checked to open this exact reviewer's review.
+  {
+    url: "https://maps.app.goo.gl/7KVVLaCw8jx8qdxv5",
+    author: "معين فايز عباس",
+    rating: 5,
+    text: "من أفضل الخياطين في المكلا بالتعامل والاحترام والشغل الممتاز اشكرهم كنت اعاني من كثير من الخياطين",
+  },
+  {
+    url: "https://maps.app.goo.gl/Lm2H7HaXSdc1j36o9",
+    author: "Jsjsjd Jejejdjjokhs",
+    rating: 5,
+    text: "افضل محل خياطه واقل واسعار",
+  },
+  {
+    url: "https://maps.app.goo.gl/pgpAC9wgoGKSNURW9",
+    author: "Ahlam Mohamed",
+    rating: 3,
+    text: "محل خياطة متميز بسرعة الانجاز والابداع",
+  },
+  {
+    url: "https://maps.app.goo.gl/rCgXqEDZ9jC9mW7m8",
+    author: "Ahmed Alfaqeeh",
+    rating: 5,
+    text: "افضل خياط في المكلا من ناحية الاسعار والخياطه😍😍😘😘❤️❤️\nلا يفوتكم 😍😍✨✨✨👑👑👑👑",
+  },
 ]
+
+/** Overall rating shown on the shop's Google Maps listing (as of 4 Dec 2026). Update when it changes. */
+export const GOOGLE_RATING = 4.7
+
+/**
+ * A customer's thank-you message on WhatsApp, shared by the owner (4 Dec 2026), copied as-is.
+ * No name, number or photo is shown: the photo's label carried the customer's name and phone.
+ */
+export const WHATSAPP_TESTIMONIAL = {
+  text: "استلمته م شاء الله تبارك الله قماش ولون جذاب بارك الله لكم في عملكم ودمتُ سالمين🤍",
+}

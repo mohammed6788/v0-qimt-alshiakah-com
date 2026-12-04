@@ -3,8 +3,8 @@
 // FAQPage structured data (Google). Edit the answers here; keep them true,
 // short and free of promises the shop cannot keep (exact days, prices).
 //
-// ⚠️ Answers marked "owner to confirm" come from the owner's request of
-// 3 Dec 2026, not from existing site content — review them before publishing.
+// The grooms & kids and tailoring-styles answers were confirmed by the owner
+// on 4 Dec 2026.
 // ─────────────────────────────────────────────────────────────
 
 export type FaqItem = { q: string; a: string }
@@ -15,14 +15,14 @@ export const FAQ: FaqItem[] = [
     a: "نحدد معك موعد الاستلام بوضوح عند تأكيد الطلب عبر واتساب، حسب نوع القماش والكمية والتفاصيل المطلوبة، ونلتزم به. وإذا طرأ أي تغيير نبلغك مباشرة.",
   },
   {
-    // owner to confirm
+    // Confirmed by the owner (4 Dec 2026).
     q: "هل تفصّلون ثياب العرسان والأطفال؟",
     a: "نعم، نفصّل ثياب العرسان وثياب الأطفال حسب المقاس. راسلنا عبر واتساب بالمناسبة والموعد المطلوب لنرتّب معك القماش والتفاصيل والمقاسات مبكراً.",
   },
   {
-    // owner to confirm (Omani)
+    // Confirmed by the owner (4 Dec 2026): Saudi, Emirati, Kuwaiti and Yemeni.
     q: "ما أنواع التفصيل (القَصّات) المتوفرة؟",
-    a: "نفصّل الثوب السعودي والإماراتي والكويتي والقطري والعُماني، وتختار في «صمم ثوبك» نوع الياقة والأكمام والأزرار والجيب.",
+    a: "نفصّل الثوب السعودي والإماراتي والكويتي واليمني، وتختار في «صمم ثوبك» نوع الياقة والأكمام والأزرار والجيب.",
   },
   {
     q: "كيف آخذ مقاساتي إذا كنت خارج المكلا؟",

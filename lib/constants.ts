@@ -198,7 +198,7 @@ export const SPEC_LABELS: Record<keyof FabricSpecs, string> = {
   weight: "السماكة",
   season: "الموسم",
   feel: "الملمس",
-  wrinkles: "التجعد",
+  wrinkles: "مقاومة التجعد",
 }
 
 export function specEntries(specs?: FabricSpecs) {
@@ -247,6 +247,8 @@ export const PRODUCTS: Product[] = [
     slug: "japanese-white",
     title: "قماش أبيض ياباني",
     description: "قماش ياباني باللون الأبيض لتفصيل الثياب الرجالية",
+    // Owner-confirmed specs (4 Dec 2026).
+    specs: { weight: "متوازن غير شفاف", season: "طوال العام والمناسبات", feel: "ناعم متماسك بانسيابية رسمية" },
     type: "ياباني",
     origin: "اليابان",
     currency: "ر.ي",
@@ -258,6 +260,8 @@ export const PRODUCTS: Product[] = [
     slug: "semiramis-pure",
     title: "سميرا أميس الصافي",
     description: "رقم 1 لدينا: قماش سادة بتشكيلة ألوان واسعة تبدأ من الأبيض",
+    // Owner-confirmed specs (4 Dec 2026).
+    specs: { weight: "خفيف إلى متوسط", season: "صيفي وللأجواء الحارة", wrinkles: "مقاومة جيدة للتجعد، ناعم وبارد" },
     type: "سميرا أميس",
     currency: "ر.ي",
     image: "/fabrics/semiramis-colors.webp",
@@ -268,6 +272,8 @@ export const PRODUCTS: Product[] = [
     slug: "korean-striped",
     title: "كوري مقلم",
     description: "قماش كوري بخطوط طولية ناعمة بلون القماش نفسه",
+    // Owner-confirmed specs (4 Dec 2026).
+    specs: { weight: "خفيف إلى متوسط (ربع/نصف واقف)", season: "صيفي ومناسب لمعظم السنة", wrinkles: "مقاوم للكرمشة والانكماش" },
     type: "كوري",
     origin: "كوريا",
     currency: "ر.ي",
@@ -291,18 +297,21 @@ export const PRODUCTS: Product[] = [
     slug: "winter-checks",
     title: "شتوي كاروهات",
     description: "قماش شتوي بنقشة كاروهات لأيام البرد",
+    // Owner-confirmed specs (4 Dec 2026).
+    specs: { weight: "ثقيل دافئ", season: "شتوي" },
     type: "شتوي",
     currency: "ر.ي",
     image: "/fabrics/winter-checks.webp",
     colorOptions: WINTER_COLORS,
     pattern: "checks",
-    specs: { season: "شتوي" },
   },
   {
     id: 6,
     slug: "honeycomb-formal",
     title: "خلية النحل الرسمي",
     description: "نسيج خلية النحل البارز، للإطلالة الرسمية والمناسبات",
+    // Owner-confirmed specs (4 Dec 2026).
+    specs: { weight: "متوسط غير شفاف", feel: "نسيج خلية ناعم قليل التكسر" },
     type: "خلية النحل",
     currency: "ر.ي",
     image: "/fabrics/honeycomb-colors.webp",
@@ -314,6 +323,8 @@ export const PRODUCTS: Product[] = [
     slug: "honeycomb-striped",
     title: "خلية مع مقلم",
     description: "نسيج خلية النحل مع خطوط طولية رفيعة",
+    // Owner-confirmed specs (4 Dec 2026).
+    specs: { weight: "متوسط غير شفاف", feel: "نسيج خلية ناعم قليل التكسر" },
     type: "خلية مع مقلم",
     currency: "ر.ي",
     image: "/fabrics/honeycomb-striped-closeup.webp",
