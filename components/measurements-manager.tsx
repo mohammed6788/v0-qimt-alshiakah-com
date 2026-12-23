@@ -23,6 +23,7 @@ import {
   type MeasurementProfile,
   type Measurements,
 } from "@/lib/tailoring"
+import { quoteThobe } from "@/lib/pricing"
 import { cn } from "@/lib/utils"
 
 type Draft = { name: string; phone: string; city: string; notes: string; measurements: Measurements; consent: boolean }
@@ -137,6 +138,7 @@ export function MeasurementsManager() {
   }
 
   const reorderFabricProduct = PRODUCTS.find((p) => p.slug === reorderFabric)
+  const reorderQuote = quoteThobe({ fabric: reorderFabric, length: profile?.measurements.length })
   const reorderMessage = (number?: string, orderedAt?: Date) =>
     profile
       ? buildOrderMessage({
@@ -148,7 +150,8 @@ export function MeasurementsManager() {
           city: profile.city,
           fabric: reorderFabricProduct
             ? { ...reorderFabricProduct, catalog: true }
-            : { title: "نفس القماش السابق أو حسب الاستشارة" },
+            : { title: "نفس القماش السابق" },
+          quote: reorderQuote,
           quantity: reorderQty,
           measurementStatus: "مقاساتي المحفوظة على جهازي (مرفقة أدناه) – أرجو مراجعتها قبل التفصيل",
           measurements: profile.measurements,
@@ -174,7 +177,7 @@ export function MeasurementsManager() {
   const onReorder = async (e: React.MouseEvent) => {
     e.preventDefault()
     if (!profile) return
-    const unit = reorderFabricProduct?.price
+    const unit = reorderQuote?.unit
     await reorder.send({
       buildUrl: (number, orderedAt) => whatsappHref(reorderMessage(number, orderedAt)),
       // Once per re-order, only when WhatsApp actually opened (a lead, not a sale).
@@ -273,7 +276,7 @@ export function MeasurementsManager() {
               <label className="block">
                 <span className="field-label">القماش</span>
                 <select className="field-input" value={reorderFabric} onChange={(e) => setReorderFabric(e.target.value)}>
-                  <option value="">نفس القماش السابق / حسب الاستشارة</option>
+                  <option value="">نفس القماش السابق</option>
                   {PRODUCTS.map((p) => (
                     <option key={p.slug} value={p.slug}>
                       {p.title}

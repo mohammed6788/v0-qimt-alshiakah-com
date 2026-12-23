@@ -3,6 +3,10 @@ const nextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
   },
+  async redirects() {
+    // Fabric no longer offered (23 Dec 2026).
+    return [{ source: "/fabrics/winter-checks", destination: "/fabrics", permanent: false }]
+  },
   async headers() {
     return [
       {

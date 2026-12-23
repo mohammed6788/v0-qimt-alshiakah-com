@@ -1,8 +1,6 @@
 import { FabricImage } from "@/components/fabric-image"
-import { ArrowLeft, Palette } from "lucide-react"
-import { WhatsAppLink } from "@/components/whatsapp-link"
+import { ArrowLeft, Palette, Scissors } from "lucide-react"
 import { TrackedLink } from "@/components/tracked-link"
-import { WhatsAppIcon } from "@/components/site/brand-icons"
 import {
   AVAILABILITY_LABEL,
   AVAILABILITY_UNKNOWN,
@@ -12,20 +10,11 @@ import {
   colorCount,
   formatPrice,
   specEntries,
-  whatsappHref,
   type Product,
 } from "@/lib/constants"
 import { EVENTS } from "@/lib/analytics"
-import { buildOrderMessage } from "@/lib/tailoring"
+import { sarText } from "@/lib/pricing"
 import { cn } from "@/lib/utils"
-
-export function fabricWhatsAppMessage(p: Product) {
-  return buildOrderMessage({
-    kind: "fabric",
-    fabric: p,
-    notes: "أرغب بطلب تفصيل ثوب من هذا القماش، أرجو تأكيد التوفر والألوان المتاحة.",
-  })
-}
 
 export function AvailabilityBadge({ product, className }: { product: Product; className?: string }) {
   const a = product.availability
@@ -106,6 +95,7 @@ export function PriceBlock({ product, large }: { product: Product; large?: boole
           </>
         )}
       </div>
+      <p className="num mt-0.5 text-sm font-semibold text-navy-soft">{sarText(product.price)}</p>
       <p className="mt-0.5 text-xs text-muted-foreground">{PRICE_LABEL}</p>
     </div>
   )
@@ -156,15 +146,16 @@ export function FabricCard({ product, priority }: { product: Product; priority?:
         )}
 
         <div className="mt-auto grid pt-5 grid-cols-[1fr_auto] gap-2">
-          <WhatsAppLink
-            href={whatsappHref(fabricWhatsAppMessage(product))}
-            intent="whatsapp_fabric"
-            placement={`fabric_card_${product.slug}`}
+          <TrackedLink
+            href={`/design?fabric=${product.slug}`}
+            event={EVENTS.designStart}
+            properties={{ fabric: product.slug, placement: "fabric_card" }}
+            ga="select_fabric"
             className="btn btn-navy min-h-11 px-3 text-sm"
           >
-            <WhatsAppIcon className="size-4" />
+            <Scissors className="size-4" aria-hidden="true" />
             اطلب هذا القماش
-          </WhatsAppLink>
+          </TrackedLink>
           <TrackedLink
             href={href}
             event={EVENTS.fabricDetailsClick}

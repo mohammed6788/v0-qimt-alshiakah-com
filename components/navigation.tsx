@@ -3,11 +3,9 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Menu, X } from "lucide-react"
+import { Menu, Scissors, X } from "lucide-react"
 import { Logo } from "@/components/site/logo"
-import { WhatsAppIcon } from "@/components/site/brand-icons"
-import { whatsappHref } from "@/lib/constants"
-import { trackWhatsAppClick } from "@/lib/analytics"
+import { EVENTS, trackEvent } from "@/lib/analytics"
 import { cn } from "@/lib/utils"
 
 export const NAV_LINKS = [
@@ -72,16 +70,14 @@ export function Navigation() {
         </ul>
 
         <div className="flex items-center gap-2">
-          <a
-            href={whatsappHref("السلام عليكم، أرغب في طلب تفصيل ثوب من قمة الشياكة.")}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => trackWhatsAppClick("whatsapp_order", "header")}
+          <Link
+            href="/design"
+            onClick={() => trackEvent(EVENTS.designStart, { placement: "header" })}
             className="btn btn-primary hidden min-h-10 px-4 text-sm sm:inline-flex"
           >
-            <WhatsAppIcon className="size-4" />
-            اطلب الآن
-          </a>
+            <Scissors className="size-4" aria-hidden="true" />
+            احسب سعر ثوبك واطلب
+          </Link>
           <button
             type="button"
             className="flex size-11 items-center justify-center rounded-xl text-white hover:bg-white/10 lg:hidden"
@@ -116,16 +112,14 @@ export function Navigation() {
             </li>
           ))}
           <li className="mt-4">
-            <a
-              href={whatsappHref("السلام عليكم، أرغب في طلب تفصيل ثوب من قمة الشياكة.")}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => trackWhatsAppClick("whatsapp_order", "navigation_mobile")}
+            <Link
+              href="/design"
+              onClick={() => trackEvent(EVENTS.designStart, { placement: "navigation_mobile" })}
               className="btn btn-primary w-full"
             >
-              <WhatsAppIcon />
-              اطلب عبر واتساب
-            </a>
+              <Scissors className="size-5" aria-hidden="true" />
+              احسب سعر ثوبك واطلب
+            </Link>
           </li>
         </ul>
       </div>

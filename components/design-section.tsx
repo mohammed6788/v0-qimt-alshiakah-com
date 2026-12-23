@@ -12,7 +12,7 @@ export function DesignSection() {
           <h2 className="type-h2 mt-5">ثوبك… على ذوقك</h2>
           <p className="mt-3 text-silver">اختر القماش واللون والياقة والأكمام والأزرار والإضافات، وشاهد ملخص طلبك قبل الإرسال.</p>
           <ul className="mt-6 space-y-2 text-silver-light">
-            {["ثماني خطوات سهلة بيد واحدة", "ملخص واضح قبل الإرسال", "رسالة واتساب منظمة برقم طلب"].map((t) => (
+            {["أربع خطوات سهلة والسعر أمامك", "ملخص واضح قبل الإرسال", "رسالة واتساب منظمة برقم طلب"].map((t) => (
               <li key={t} className="flex items-center gap-2">
                 <Check className="size-5 text-sky" aria-hidden="true" /> {t}
               </li>

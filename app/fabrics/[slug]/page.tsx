@@ -4,13 +4,11 @@ import { FabricImage } from "@/components/fabric-image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Check, ChevronLeft, Ruler, Scissors } from "lucide-react"
-import { AvailabilityBadge, FabricCard, PriceBlock, fabricWhatsAppMessage } from "@/components/fabric-card"
-import { WhatsAppLink } from "@/components/whatsapp-link"
-import { WhatsAppIcon } from "@/components/site/brand-icons"
+import { AvailabilityBadge, FabricCard, PriceBlock } from "@/components/fabric-card"
 import { TrackView } from "@/components/track-view"
 import { TrackedLink } from "@/components/tracked-link"
 import { JsonLd } from "@/components/json-ld"
-import { BRAND, PRODUCTS, SHOW_PRICES, SITE_URL, getProduct, whatsappHref, colorCount, specEntries } from "@/lib/constants"
+import { BRAND, PRODUCTS, SHOW_PRICES, SITE_URL, getProduct, colorCount, specEntries } from "@/lib/constants"
 import { EVENTS } from "@/lib/analytics"
 import { breadcrumbSchema } from "@/lib/breadcrumbs"
 import { pageOpenGraph } from "@/lib/seo"
@@ -29,7 +27,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!p) return {}
   const name = p.title.startsWith("قماش") ? p.title : `قماش ${p.title}`
   const title = `${name}${p.origin ? ` – ${p.origin}` : ""}`
-  const description = `${p.description}. اطلب ${p.title} وتفصيل ثوبك الرجالي من قمة الشياكة في المكلا عبر واتساب.`
+  const description = `${p.description}. اطلب ${p.title} وتفصيل ثوبك الرجالي من قمة الشياكة في المكلا.`
   return {
     title,
     description,
@@ -143,25 +141,16 @@ export default async function FabricDetailPage({ params }: Params) {
                 </p>
               </div>
 
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                <WhatsAppLink
-                  href={whatsappHref(fabricWhatsAppMessage(product))}
-                  intent="whatsapp_fabric"
-                  placement={`fabric_detail_${product.slug}`}
-                  className="btn btn-navy"
-                >
-                  <WhatsAppIcon />
-                  اطلب هذا القماش عبر واتساب
-                </WhatsAppLink>
+              <div className="mt-6 grid">
                 <TrackedLink
                   href={`/design?fabric=${product.slug}`}
                   event={EVENTS.designStart}
                   properties={{ placement: "fabric_detail", fabric: product.slug }}
                   ga="select_fabric"
-                  className="btn btn-outline-dark"
+                  className="btn btn-navy"
                 >
                   <Scissors className="size-5" aria-hidden="true" />
-                  صمم ثوبك بهذا القماش
+                  احسب سعر ثوبك واطلب
                 </TrackedLink>
               </div>
 
@@ -169,7 +158,7 @@ export default async function FabricDetailPage({ params }: Params) {
                 {[
                   "تفصيل حسب مقاسك بدقة",
                   "إمكانية حفظ مقاساتك لإعادة الطلب لاحقاً",
-                  "نستقبل الطلبات من داخل المكلا وخارجها",
+                  "نوصل إلى جميع مناطق اليمن وإلى السعودية",
                 ].map((t) => (
                   <li key={t} className="flex items-center gap-3">
                     <span className="flex size-6 items-center justify-center rounded-full bg-sky-soft text-navy-soft">

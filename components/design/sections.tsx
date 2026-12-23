@@ -3,12 +3,10 @@
 import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
-import { Check, Info, Minus, Plus, ShieldCheck, Store, UserPlus, UserRoundCheck } from "lucide-react"
-import { WhatsAppLink } from "@/components/whatsapp-link"
-import { WhatsAppIcon } from "@/components/site/brand-icons"
+import { Check, ChevronDown, Info, Minus, Plus, ShieldCheck, Sparkles, Store, UserPlus, UserRoundCheck } from "lucide-react"
 import { FabricImage } from "@/components/fabric-image"
 import { MeasurementFields } from "@/components/design/measurement-fields"
-import { PRODUCTS, SHOW_PRICES, colorCount, colorOptionLabel, formatPrice, getProduct, whatsappHref } from "@/lib/constants"
+import { PRODUCTS, SHOW_PRICES, colorCount, colorOptionLabel, getProduct } from "@/lib/constants"
 import {
   BUTTONS,
   COLLARS,
@@ -17,23 +15,25 @@ import {
   POCKETS,
   SLEEVES,
   THOBE_STYLES,
+  USUAL_CUT,
   measurementsError,
+  optionLabel,
   samePhone,
   validatePhone,
   type MeasurementProfile,
   type Measurements,
   type Option,
 } from "@/lib/tailoring"
+import { AUDIENCES, quoteSar, quoteText, quoteThobe, type Audience, type Quote } from "@/lib/pricing"
 import { cn } from "@/lib/utils"
-import { gaEvent } from "@/lib/analytics"
+import { gaEvent, trackEvent } from "@/lib/analytics"
 
 // ── Design state ─────────────────────────────────────────────
-export const CONSULT_FABRIC = "consult"
-
 export type NewMode = "enter" | "whatsapp" | "visit"
 export type ReturningMode = "shop" | "device"
 
 export type DesignState = {
+  audience: "" | Audience
   fabric: string
   color: string
   customColor: string
@@ -55,6 +55,7 @@ export type DesignState = {
 }
 
 export const initialDesign: DesignState = {
+  audience: "",
   fabric: "",
   color: "",
   customColor: "",
@@ -110,9 +111,7 @@ export function fabricFromParam(slug: string | null): string | null {
 
 /** Human-readable fabric name for the summary and the WhatsApp message. */
 export function fabricLabel(fabric: string) {
-  const product = getProduct(fabric)
-  if (product) return product.title
-  return fabric === CONSULT_FABRIC ? "أحتاج مساعدة في اختيار القماش" : ""
+  return getProduct(fabric)?.title ?? ""
 }
 
 // ── Validation per section ───────────────────────────────────
@@ -121,6 +120,7 @@ export type SectionKey = "fabric" | "color" | "collar" | "sleeve" | "buttons" | 
 export function sectionError(key: SectionKey, st: DesignState): string {
   switch (key) {
     case "fabric":
+      if (!st.audience) return "حدد هل الثوب رجالي أو ولادي"
       return st.fabric ? "" : "اختر القماش"
     case "color":
       if (!st.color) return "اختر اللون"
@@ -140,7 +140,7 @@ export function sectionError(key: SectionKey, st: DesignState): string {
       if (!st.customerType) return "حدد إن كنت عميلاً جديداً أو سابقاً"
       if (st.customerType === "new") {
         if (!st.newMode) return "اختر طريقة تزويدنا بالمقاسات"
-        if (st.newMode === "enter" && measurementsError(st.measurements))
+        if (st.newMode === "enter" && measurementsError(st.measurements, st))
           return "أكمل المقاسات المطلوبة (*) وتأكد أن كل قيمة منطقية"
         return ""
       }
@@ -256,20 +256,93 @@ export function AvailabilityNotice({ className }: { className?: string }) {
 }
 
 // ── Sections ─────────────────────────────────────────────────
+function TilePrice({ quote }: { quote: Quote }) {
+  const sar = quoteSar(quote)
+  return (
+    <span className="num block text-sm font-bold text-navy">
+      {quoteText(quote)}
+      {sar && <span className="block text-xs font-medium text-muted-foreground">{sar}</span>}
+    </span>
+  )
+}
+
+/** Fills the whole cut with the shop's most ordered choices in one tap; each can still be changed. */
+export function UsualCutButton({ st, set }: SectionProps) {
+  const on = (Object.keys(USUAL_CUT) as (keyof typeof USUAL_CUT)[]).every((k) => st[k] === USUAL_CUT[k])
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => {
+        trackEvent("usual_cut", { placement: "design_builder" })
+        set(USUAL_CUT)
+      }}
+      className={cn("flex w-full items-center gap-3 rounded-2xl border-2 p-4 text-start transition-colors", on ? "border-navy bg-sky-soft" : "border-sky bg-white hover:bg-sky-soft")}
+    >
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-navy text-sky">
+        {on ? <Check className="size-6" aria-hidden="true" /> : <Sparkles className="size-6" aria-hidden="true" />}
+      </span>
+      <span>
+        <span className="block font-semibold text-navy">التفصيل المعتاد بضغطة واحدة</span>
+        <span className="block text-sm text-muted-foreground">سعودي، رقبة عادي، كم سادة، مثلث سحاب، جيب رسمي. ويمكنك تغيير أي تفصيلة.</span>
+      </span>
+    </button>
+  )
+}
+
+// Lets the customer narrow the fabrics down without asking anyone. Built only from
+// what the owner confirmed: specs, tags and prices in lib/constants.ts.
+const FABRIC_FINDER: { id: string; label: string; fabrics: string[] | null }[] = [
+  { id: "all", label: "الكل", fabrics: null },
+  { id: "popular", label: "الأكثر طلباً", fabrics: ["bisht-threads", "semiramis-pure", "musahham"] },
+  { id: "formal", label: "رسمي ومناسبات", fabrics: ["japanese-white", "honeycomb-formal"] },
+  { id: "summer", label: "صيفي وخفيف", fabrics: ["semiramis-pure", "korean-striped"] },
+  { id: "budget", label: "الأوفر سعراً", fabrics: ["semiramis-pure", "chinese-premium"] },
+]
+
 export function FabricSection({ st, set, showErrors }: SectionProps) {
+  const [finder, setFinder] = useState("all")
+  const wanted = FABRIC_FINDER.find((f) => f.id === finder)?.fabrics
+  const shown = wanted ? PRODUCTS.filter((p) => wanted.includes(p.slug)) : PRODUCTS
   const pick = (id: string) => {
     // Drop a color that is not offered for the new fabric.
     const keepColor = !st.color || allowedColorIds(id).includes(st.color)
     // A fabric with a built-in pattern (e.g. honeycomb) preselects it.
-    const natural = getProduct(id)?.pattern
+    // Leaving such a fabric drops its pattern, so it never follows into another fabric's order.
+    const previous = getProduct(st.fabric)?.pattern
+    const natural = getProduct(id)?.pattern ?? (previous && st.pattern === previous ? "" : undefined)
     if (id !== st.fabric) gaEvent("select_fabric", { fabric: id, placement: "design_builder" })
-    set({ fabric: id, ...(keepColor ? {} : { color: "", customColor: "" }), ...(natural ? { pattern: natural } : {}) })
+    set({ fabric: id, ...(keepColor ? {} : { color: "", customColor: "" }), ...(natural !== undefined ? { pattern: natural } : {}) })
   }
   return (
     <>
-      <AvailabilityNotice className="mb-4" />
+      <SubHeading>الثوب لمن؟</SubHeading>
+      <div role="radiogroup" aria-label="الثوب لمن؟" className="grid grid-cols-2 gap-3">
+        {AUDIENCES.map((a) => (
+          <Tile key={a.id} selected={st.audience === a.id} onSelect={() => set({ audience: a.id })} className="min-h-14 items-center px-4 py-3">
+            <span className="pe-7 font-medium text-navy">{a.label}</span>
+          </Tile>
+        ))}
+      </div>
+      <SubHeading>نوع القماش</SubHeading>
+      <div role="group" aria-label="تصفية الأقمشة" className="mb-4 flex flex-wrap gap-2">
+        {FABRIC_FINDER.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            aria-pressed={finder === f.id}
+            onClick={() => setFinder(f.id)}
+            className={cn(
+              "min-h-11 rounded-full border px-4 text-sm font-semibold transition-colors",
+              finder === f.id ? "border-navy bg-navy text-white" : "border-navy/15 bg-white text-navy hover:border-navy/35",
+            )}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
       <div role="radiogroup" aria-label="نوع القماش" className="grid gap-3 sm:grid-cols-2">
-        {PRODUCTS.map((p) => (
+        {shown.map((p) => (
           <Tile key={p.slug} selected={st.fabric === p.slug} onSelect={() => pick(p.slug)} label={p.title} className="min-h-20 items-center gap-3 p-2.5">
             <span className="relative block size-16 shrink-0 overflow-hidden rounded-xl bg-silver-light">
               <FabricImage product={p} sizes="64px" compact />
@@ -277,32 +350,12 @@ export function FabricSection({ st, set, showErrors }: SectionProps) {
             <span className="min-w-0 pe-7">
               <span className="block font-semibold text-navy">{p.title}</span>
               <span className="block text-xs text-muted-foreground">{p.description}</span>
-              {SHOW_PRICES && <span className="num block text-sm font-bold text-navy">{p.price !== undefined ? formatPrice(p.price, p.currency) : "السعر عند الطلب"}</span>}
+              {SHOW_PRICES && <TilePrice quote={quoteThobe({ fabric: p.slug, audience: st.audience, sleeve: st.sleeve })!} />}
             </span>
           </Tile>
         ))}
-        <Tile selected={st.fabric === CONSULT_FABRIC} onSelect={() => {
-            if (st.fabric !== CONSULT_FABRIC) gaEvent("select_fabric", { fabric: CONSULT_FABRIC, placement: "design_builder" })
-            set({ fabric: CONSULT_FABRIC })
-          }} className="min-h-20 items-center p-4">
-          <span className="pe-7">
-            <span className="block font-semibold text-navy">ساعدوني في اختيار القماش</span>
-            <span className="block text-sm text-muted-foreground">نقترح عليك الأنسب لمناسبتك</span>
-          </span>
-        </Tile>
       </div>
-      <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-navy/10 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground">محتار في اختيار القماش؟ راسلنا وسنقترح عليك الأنسب.</p>
-        <WhatsAppLink
-          href={whatsappHref("السلام عليكم، أحتاج مساعدة في اختيار قماش مناسب لتفصيل ثوب.")}
-          intent="whatsapp_fabric"
-          placement="design_fabric_help"
-          className="btn btn-outline-dark min-h-11 shrink-0 px-4 text-sm"
-        >
-          <WhatsAppIcon className="size-4" />
-          ساعدني في الاختيار عبر واتساب
-        </WhatsAppLink>
-      </div>
+      <AvailabilityNotice className="mt-4" />
       <Link href="/fabrics" className="mt-3 inline-block text-sm font-semibold text-navy-soft underline-offset-4 hover:underline">
         تفاصيل كل الأقمشة
       </Link>
@@ -387,10 +440,16 @@ export function ColorSection({ st, set, showErrors }: SectionProps) {
 
 function PatternPicker({ st, set }: SectionProps) {
   return (
-    <>
-      <SubHeading>نقشة النسيج (اختياري)</SubHeading>
-      <p id="pattern-help" className="-mt-1 mb-3 text-sm text-muted-foreground text-pretty">
-        النقشة هي شكل الخيوط داخل القماش، مثل خيوط البشت أو خلية النحل، وليست نوع القماش الذي اخترته في الخطوة الأولى.
+    <details className="group mt-6 rounded-2xl border border-navy/12 p-4">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold text-navy [&::-webkit-details-marker]:hidden">
+        <span>
+          نقشة النسيج (اختياري)
+          {st.pattern && <span className="ms-2 text-sm font-medium text-navy-soft">{optionLabel(PATTERNS, st.pattern)}</span>}
+        </span>
+        <ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <p id="pattern-help" className="mb-3 mt-3 text-sm text-muted-foreground text-pretty">
+        النقشة هي شكل الخيوط داخل القماش، مثل خيوط البشت أو خلية النحل، وليست نوع القماش الذي اخترته.
         إذا كان لقماشك نقشة معروفة نحددها لك تلقائياً، ويمكنك تركها فارغة ليؤكدها فريقنا معك.
       </p>
       <div role="radiogroup" aria-label="نقشة النسيج" aria-describedby="pattern-help" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -414,7 +473,7 @@ function PatternPicker({ st, set }: SectionProps) {
           </Tile>
         ))}
       </div>
-    </>
+    </details>
   )
 }
 
@@ -455,13 +514,13 @@ export function QuantityStepper({ st, set }: SectionProps) {
         الكمية
       </span>
       <div className="flex items-center gap-2" role="group" aria-labelledby="qty-label">
-        <button type="button" className="btn btn-outline-dark size-12 bg-white px-0" onClick={() => set({ quantity: Math.max(1, st.quantity - 1) })} disabled={st.quantity <= 1} aria-label="إنقاص الكمية">
+        <button type="button" className="btn btn-outline-dark size-12 px-0" onClick={() => set({ quantity: Math.max(1, st.quantity - 1) })} disabled={st.quantity <= 1} aria-label="إنقاص الكمية">
           <Minus className="size-5" aria-hidden="true" />
         </button>
         <output className="num w-10 text-center text-xl font-semibold text-navy" aria-live="polite" data-testid="qty">
           {st.quantity}
         </output>
-        <button type="button" className="btn btn-outline-dark size-12 bg-white px-0" onClick={() => set({ quantity: Math.min(20, st.quantity + 1) })} disabled={st.quantity >= 20} aria-label="زيادة الكمية">
+        <button type="button" className="btn btn-outline-dark size-12 px-0" onClick={() => set({ quantity: Math.min(20, st.quantity + 1) })} disabled={st.quantity >= 20} aria-label="زيادة الكمية">
           <Plus className="size-5" aria-hidden="true" />
         </button>
       </div>
@@ -546,7 +605,7 @@ export function MeasureSection({ st, set, showErrors, saved }: MeasureProps) {
           </div>
           {st.newMode === "enter" && (
             <>
-              <MeasurementFields value={st.measurements} onChange={(m) => set({ measurements: m })} showErrors={showErrors} />
+              <MeasurementFields value={st.measurements} onChange={(m) => set({ measurements: m })} showErrors={showErrors} context={st} />
               <Link href="/measurements#guide" target="_blank" className="mt-3 inline-block text-sm font-semibold text-navy-soft underline-offset-4 hover:underline">
                 دليل أخذ المقاسات
               </Link>
@@ -606,7 +665,7 @@ export function MeasureSection({ st, set, showErrors, saved }: MeasureProps) {
                   <button type="button" className="mt-2 font-semibold underline underline-offset-4" onClick={() => setShowSaved((v) => !v)}>
                     {showSaved ? "إخفاء المقاسات" : "عرض المقاسات للمراجعة"}
                   </button>
-                  {showSaved && <MeasurementFields value={st.measurements} onChange={(m) => set({ measurements: m })} />}
+                  {showSaved && <MeasurementFields diagram={false} value={st.measurements} onChange={(m) => set({ measurements: m })} />}
                 </div>
               ) : (
                 <>

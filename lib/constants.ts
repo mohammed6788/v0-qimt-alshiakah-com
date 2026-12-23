@@ -140,7 +140,6 @@ const PLAIN_COLORS: [string, string][] = [
 const SEMIRAMIS_COLORS = numberedColors("semiramis", "colors", PLAIN_COLORS)
 const KOREAN_COLORS = numberedColors("korean", "colors", PLAIN_COLORS)
 const CHINESE_COLORS = numberedColors("chinese", "colors", PLAIN_COLORS)
-const WINTER_COLORS = numberedColors("winter", "colors", PLAIN_COLORS)
 
 const HONEYCOMB_STRIPED_COLORS = numberedColors("honeycomb-striped", "honeycomb-striped", [
   ["white", "أبيض"], ["offwhite", "أوف وايت"], ["cream", "سكري"], ["beige", "بيج"], ["camel", "جملي"],
@@ -209,19 +208,22 @@ export function specEntries(specs?: FabricSpecs) {
 
 // ─────────────────────────────────────────────────────────────
 // PRICES — the single place to edit prices and discounts.
-// Yemeni rial, complete thobe (fabric + tailoring).
+// Yemeni rial, complete men's long-sleeve thobe (fabric + tailoring). Set by the owner, 23 Dec 2026.
+// Boys, half sleeve and large sizes: see lib/pricing.ts.
 //   base: price before discount · sale: current price (omit if no discount)
+// `base` must be a price the site or shop really charged: for these three it is the site's own
+// price until 23 Dec 2026.
 // A fabric missing here shows "السعر عند الطلب".
 // ─────────────────────────────────────────────────────────────
 export const PRICES: Record<string, { base: number; sale?: number }> = {
   "bisht-threads": { base: 50000, sale: 45000 }, // set by the owner, 4 Dec 2026
-  "japanese-white": { base: 80000, sale: 75000 },
-  "semiramis-pure": { base: 45000, sale: 38000 },
-  "korean-striped": { base: 45000, sale: 40000 },
-  "chinese-premium": { base: 45000, sale: 35000 },
-  "winter-checks": { base: 50000, sale: 45000 },
-  "honeycomb-formal": { base: 40000 },
-  "honeycomb-striped": { base: 40000 },
+  "japanese-white": { base: 82000 },
+  "semiramis-pure": { base: 38000, sale: 32000 },
+  "korean-striped": { base: 40000, sale: 35000 },
+  "chinese-premium": { base: 35000, sale: 32000 },
+  "honeycomb-formal": { base: 35000 },
+  "honeycomb-striped": { base: 35000 },
+  musahham: { base: 35000 },
 }
 
 function priced(p: Omit<Product, "price" | "compareAtPrice">): Product {
@@ -294,19 +296,6 @@ export const PRODUCTS: Product[] = [
     colorOptions: CHINESE_COLORS,
   },
   {
-    id: 5,
-    slug: "winter-checks",
-    title: "شتوي كاروهات",
-    description: "قماش شتوي بنقشة كاروهات لأيام البرد",
-    // Owner-confirmed specs (4 Dec 2026).
-    specs: { weight: "ثقيل دافئ", season: "شتوي" },
-    type: "شتوي",
-    currency: "ر.ي",
-    image: "/fabrics/winter-checks.webp",
-    colorOptions: WINTER_COLORS,
-    pattern: "checks",
-  },
-  {
     id: 6,
     slug: "honeycomb-formal",
     title: "خلية النحل الرسمي",
@@ -331,6 +320,15 @@ export const PRODUCTS: Product[] = [
     image: "/fabrics/honeycomb-striped-closeup.webp",
     colorOptions: HONEYCOMB_STRIPED_COLORS,
     pattern: "honeycomb_striped",
+  },
+  {
+    // Added at the owner's request, 23 Dec 2026. Photo and color list to follow.
+    id: 9,
+    slug: "musahham",
+    title: "المسهم",
+    description: "من أكثر الأقمشة طلباً في المحل",
+    type: "مسهم",
+    currency: "ر.ي",
   },
 ].map(priced)
 

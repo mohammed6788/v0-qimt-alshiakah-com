@@ -3,6 +3,7 @@
 
 import { BRAND, SHOW_PRICES, formatPrice, type Product } from "@/lib/constants"
 import { formatOrderDate } from "@/lib/order-number"
+import { LARGE_LENGTH, LARGE_SURCHARGE, depositOf, quoteSar, quoteText, type Audience, type Quote } from "@/lib/pricing"
 
 export type Option = { id: string; label: string; hint?: string; image?: string }
 
@@ -37,7 +38,6 @@ export const PATTERNS: (Option & { popular?: boolean })[] = [
   { id: "honeycomb_striped", label: "خلية مع مقلم", image: "/fabrics/honeycomb-striped/01-white.webp" },
   { id: "striped", label: "مقلم" },
   { id: "lined", label: "مخطط" },
-  { id: "checks", label: "كاروهات" },
   { id: "plain", label: "سادة / بدون نقشة" },
 ]
 
@@ -71,11 +71,31 @@ export const BUTTONS: Option[] = [
 
 // Approved chest-pocket models.
 export const POCKETS: Option[] = [
+  // The shop's most ordered pocket (order records, Sep–Dec 2026); no reference drawing yet.
+  { id: "formal", label: "رسمي", hint: "الأكثر طلباً" },
   { id: "square", label: "مربع", image: img("pocket-square") },
   { id: "slanted", label: "مشطوف", image: img("pocket-slanted") },
   { id: "round", label: "دائري", image: img("pocket-round") },
   { id: "hidden", label: "مخفي", image: img("pocket-hidden") },
 ]
+
+/**
+ * The shop's most ordered cut, from 718 adult thobes in its order records (Sep–Dec 2026):
+ * Saudi cut, plain collar and sleeve, triangle zipper placket, formal pocket.
+ */
+export const USUAL_CUT = { style: "saudi", collar: "regular", sleeve: "plain", buttons: "triangle_zipper", pocket: "formal" }
+
+/** Where 9 of 10 of the shop's adult long-sleeve thobes fall (same records), shown as guidance only. */
+export const USUAL_MEASUREMENTS: Record<MeasurementKey, [number, number]> = {
+  length: [51.5, 60],
+  shoulder: [15, 19.5],
+  sleeve: [21, 26.5],
+  width: [17.5, 27],
+  neck: [14, 18.5],
+  armhole: [7.5, 11],
+  midArm: [6, 9],
+  cuff: [5, 9.5],
+}
 
 export function optionLabel(opts: Option[], id: string | undefined) {
   return opts.find((o) => o.id === id)?.label ?? ""
@@ -156,6 +176,9 @@ export type OrderDetails = {
   phone?: string
   city?: string
   fabric?: { title: string; price?: number; compareAtPrice?: number; currency?: string; catalog?: boolean }
+  /** Price worked out by the site for these choices (see lib/pricing.ts). */
+  quote?: Quote | null
+  audience?: string
   color?: string
   pattern?: string
   style?: string
@@ -185,8 +208,21 @@ export function formatMeasurements(m: Measurements | undefined) {
 }
 
 /** Price lines for the order message (unit price, original price, total). */
-export function pricingLines(o: Pick<OrderDetails, "fabric" | "quantity">) {
+export function pricingLines(o: Pick<OrderDetails, "fabric" | "quantity" | "quote">) {
   if (!SHOW_PRICES || !o.fabric) return []
+  if (o.quote) {
+    const q = o.quote
+    const n = o.quantity && o.quantity > 1 ? o.quantity : 1
+    const old = q.compareAt && q.unit && q.compareAt > q.unit ? ` (بدلاً من ${formatPrice(q.compareAt)})` : ""
+    const lines = [`سعر الثوب: ${quoteText(q)}${old}`]
+    if (q.surcharge && q.kind !== "ask") lines.push(`يشمل ${formatPrice(LARGE_SURCHARGE)} للطول فوق ${LARGE_LENGTH} إنش`)
+    if (n > 1 && q.kind !== "ask") lines.push(`الإجمالي لـ${n} ثياب: ${quoteText(q, n)}`)
+    if (quoteSar(q, n)) lines.push(`بالريال السعودي: ${quoteSar(q, n)} (تقريبي)`)
+    const deposit = depositOf(q, n)
+    lines.push(deposit !== undefined ? `العربون (50%): ${formatPrice(deposit)}` : "العربون: 50% من السعر المؤكد")
+    lines.push("رسوم التوصيل غير مشمولة")
+    return lines
+  }
   const { price, compareAtPrice, currency, catalog } = o.fabric
   if (price === undefined) return catalog ? ["السعر: يُحدد عند تأكيد الطلب"] : []
   const qty = o.quantity && o.quantity > 1 ? o.quantity : 1
@@ -213,6 +249,7 @@ export function buildOrderMessage(o: OrderDetails) {
   if (o.fabric) {
     thobe.push(`القماش: ${o.fabric.title}`)
   }
+  if (o.audience) thobe.push(`الفئة: ${o.audience}`)
   if (o.color) thobe.push(`اللون المطلوب: ${o.color}`)
   if (o.pattern) thobe.push(`النقشة: ${o.pattern}`)
   if (o.style) thobe.push(`الطراز: ${o.style}`)
@@ -241,7 +278,15 @@ export function buildOrderMessage(o: OrderDetails) {
 }
 
 // ── Validation helpers ─────────────────────────────────────────
-export const REQUIRED_MEASUREMENTS: MeasurementKey[] = ["length", "shoulder", "sleeve", "width", "neck"]
+// All eight are needed before cutting (confirmed by the owner, 23 Dec 2026).
+export const REQUIRED_MEASUREMENTS: MeasurementKey[] = ["length", "shoulder", "sleeve", "width", "neck", "armhole", "midArm", "cuff"]
+
+/** A half-sleeve thobe has no mid-arm or cuff to measure. */
+export function requiredMeasurements(sleeve?: string) {
+  return sleeve === "half_sleeve" ? REQUIRED_MEASUREMENTS.filter((k) => k !== "midArm" && k !== "cuff") : REQUIRED_MEASUREMENTS
+}
+
+export type MeasureContext = { audience?: Audience | ""; sleeve?: string }
 
 /** Converts Arabic-Indic / Persian digits to Latin digits. */
 export function normalizeDigits(s: string) {
@@ -287,22 +332,37 @@ export const MEASUREMENT_RANGES: Record<MeasurementKey, [number, number]> = {
   cuff: [4, 18],
 }
 
+/** Boys' thobes start much smaller. */
+export const BOYS_MEASUREMENT_RANGES: Record<MeasurementKey, [number, number]> = {
+  length: [16, 60],
+  shoulder: [6, 22],
+  sleeve: [5, 28],
+  width: [8, 40],
+  neck: [7, 20],
+  armhole: [4, 24],
+  midArm: [3, 20],
+  cuff: [2, 16],
+}
+
 /**
  * Validates one measurement. Required fields must be filled; optional fields
  * are only checked when the customer typed something.
  */
-export function measurementError(key: MeasurementKey, value: string | undefined, required = true) {
+export function measurementError(key: MeasurementKey, value: string | undefined, required = true, ctx: MeasureContext = {}) {
   if (!value || !value.trim()) return required ? "مطلوب" : ""
   const n = Number(normalizeDigits(value))
-  const [min, max] = MEASUREMENT_RANGES[key]
+  const range = ctx.audience === "boys" ? BOYS_MEASUREMENT_RANGES : MEASUREMENT_RANGES
+  // A half sleeve is far shorter than a full one.
+  const [min, max] = key === "sleeve" && ctx.sleeve === "half_sleeve" ? [3, 20] : range[key]
   if (!Number.isFinite(n) || n < min || n > max) return `تأكد من القيمة (عادةً بين ${min} و${max} إنش)`
   return ""
 }
 
 /** First invalid measurement message, checking required fields and any filled optional ones. */
-export function measurementsError(m: Measurements) {
+export function measurementsError(m: Measurements, ctx: MeasureContext = {}) {
+  const required = requiredMeasurements(ctx.sleeve)
   for (const f of MEASUREMENT_FIELDS) {
-    if (measurementError(f.key, m[f.key], REQUIRED_MEASUREMENTS.includes(f.key))) return true
+    if (measurementError(f.key, m[f.key], required.includes(f.key), ctx)) return true
   }
   return false
 }

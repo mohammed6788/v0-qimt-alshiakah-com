@@ -1,15 +1,13 @@
-import Link from "next/link"
 import { Scissors } from "lucide-react"
-import { WhatsAppLink } from "@/components/whatsapp-link"
-import { WhatsAppIcon } from "@/components/site/brand-icons"
-import { whatsappHref } from "@/lib/constants"
+import { TrackedLink } from "@/components/tracked-link"
+import { EVENTS } from "@/lib/analytics"
 
 type Props = { title?: string; text?: string; placement?: string }
 
 /** Closing call-to-action used at the end of most pages. */
 export function CtaBand({
   title = "جاهز لثوبك القادم؟",
-  text = "صمّم ثوبك بسهولة، أو راسلنا مباشرة وسنساعدك في اختيار القماش والتفصيل.",
+  text = "اختر القماش والتفصيل وأدخل مقاساتك، ويظهر لك السعر مباشرة قبل الإرسال.",
   placement = "cta_band",
 }: Props) {
   return (
@@ -18,19 +16,13 @@ export function CtaBand({
         <h2 className="type-h2">{title}</h2>
         <p className="mt-3 max-w-xl text-base text-silver text-pretty">{text}</p>
         <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-          <Link href="/design" className="btn btn-primary">
+          <TrackedLink href="/design" event={EVENTS.designStart} properties={{ placement }} className="btn btn-primary">
             <Scissors className="size-5" aria-hidden="true" />
-            صمم ثوبك
-          </Link>
-          <WhatsAppLink
-            href={whatsappHref("السلام عليكم، أرغب في طلب تفصيل ثوب من قمة الشياكة.")}
-            intent="whatsapp_order"
-            placement={placement}
-            className="btn btn-outline-light"
-          >
-            <WhatsAppIcon />
-            اطلب عبر واتساب
-          </WhatsAppLink>
+            احسب سعر ثوبك واطلب
+          </TrackedLink>
+          <TrackedLink href="/fabrics" event="cta_fabrics_click" properties={{ placement }} className="btn btn-outline-light">
+            شاهد الأقمشة وأسعارها
+          </TrackedLink>
         </div>
       </div>
     </section>

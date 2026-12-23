@@ -5,7 +5,7 @@ import Image, { getImageProps } from "next/image"
 import { ArrowLeft, ArrowRight, ClipboardList, Pencil } from "lucide-react"
 import { WhatsAppIcon } from "@/components/site/brand-icons"
 import { EditSheet } from "@/components/design/edit-sheet"
-import { FabricImage } from "@/components/fabric-image"
+import { ThobeCard, ThobePreview } from "@/components/design/thobe-preview"
 import {
   AvailabilityNotice,
   ButtonsSection,
@@ -17,7 +17,7 @@ import {
   PocketSection,
   QuantityStepper,
   SleeveSection,
-
+  UsualCutButton,
   colorName,
   fabricFromParam,
   fabricLabel,
@@ -27,6 +27,7 @@ import {
   type SectionKey,
   type SectionProps,
 } from "@/components/design/sections"
+import { AUDIENCES, DELIVERY_NOTE, LARGE_LENGTH, LARGE_SURCHARGE, TAILORING_TIME, YER_PER_SAR, depositOf, quoteSar, quoteText, quoteThobe, type Quote } from "@/lib/pricing"
 import { CONTACT, PRICE_LABEL, SHOW_PRICES, formatPrice, getProduct, whatsappHref } from "@/lib/constants"
 import { EVENTS, gaEvent, trackEvent, trackWhatsAppOrderStart } from "@/lib/analytics"
 import { useOrderSubmission } from "@/lib/order-submission"
@@ -48,17 +49,30 @@ import {
 import { cn } from "@/lib/utils"
 
 // ── Steps ────────────────────────────────────────────────────
-type StepId = SectionKey | "review"
+type StepId = "fabric" | "design" | "measure" | "review"
 
-const STEPS: { id: StepId; title: string; short: string }[] = [
-  { id: "fabric", title: "اختر القماش", short: "القماش" },
-  { id: "color", title: "اللون والنقشة", short: "اللون" },
-  { id: "collar", title: "التفصيل والياقة", short: "الياقة" },
-  { id: "sleeve", title: "تصميم الأكمام", short: "الأكمام" },
-  { id: "buttons", title: "الأزرار (الجبزور)", short: "الأزرار" },
-  { id: "pocket", title: "الجيب والإضافات والكمية", short: "الجيب" },
-  { id: "measure", title: "المقاسات", short: "المقاس" },
-  { id: "review", title: "بياناتك ومراجعة الطلب", short: "المراجعة" },
+const STEPS: { id: StepId; title: string; short: string; sections: SectionKey[] }[] = [
+  { id: "fabric", title: "القماش واللون", short: "القماش", sections: ["fabric", "color"] },
+  { id: "design", title: "تصميم ثوبك", short: "التصميم", sections: ["collar", "sleeve", "buttons", "pocket"] },
+  { id: "measure", title: "المقاسات", short: "المقاس", sections: ["measure"] },
+  { id: "review", title: "المراجعة والإرسال", short: "الإرسال", sections: [] },
+]
+
+const SECTION_TITLE: Record<SectionKey, string> = {
+  fabric: "القماش",
+  color: "اللون والنقشة",
+  collar: "التفصيل والياقة",
+  sleeve: "الأكمام",
+  buttons: "الأزرار (الجبزور)",
+  pocket: "الجيب والإضافات والكمية",
+  measure: "المقاسات",
+}
+
+const AFTER_SENDING = [
+  { title: "نؤكد طلبك", text: "على واتساب: القماش والسعر وموعد الاستلام." },
+  { title: "تدفع العربون", text: "نصف قيمة الطلب ليبدأ التفصيل." },
+  { title: "نفصّل ثوبك", text: `${TAILORING_TIME} من تأكيد الطلب.` },
+  { title: "تستلمه", text: "من المحل في المكلا، أو نوصله لك في اليمن والسعودية." },
 ]
 
 const SECTION_COMPONENT: Record<SectionKey, (p: SectionProps & { saved: MeasurementProfile | null }) => React.ReactNode> = {
@@ -91,7 +105,7 @@ function customerErrors(c: Customer) {
 
 // Only design choices (no personal data) are kept for the browser session.
 const DRAFT_KEY = "qs_design_draft_v2"
-const DRAFT_FIELDS = ["fabric", "color", "customColor", "pattern", "style", "collar", "sleeve", "buttons", "pocket", "extrasNote", "quantity"] as const
+const DRAFT_FIELDS = ["audience", "fabric", "color", "customColor", "pattern", "style", "collar", "sleeve", "buttons", "pocket", "extrasNote", "quantity"] as const
 
 function loadDraft(): Partial<DesignState> {
   try {
@@ -100,6 +114,8 @@ function loadDraft(): Partial<DesignState> {
     const d = JSON.parse(raw) as Partial<DesignState>
     const out: Partial<DesignState> = {}
     for (const k of DRAFT_FIELDS) if (d[k] !== undefined) (out as Record<string, unknown>)[k] = d[k]
+    // A draft may name a fabric that is no longer offered.
+    if (out.fabric && !getProduct(out.fabric)) out.fabric = out.color = out.pattern = ""
     return out
   } catch {
     return {}
@@ -201,6 +217,14 @@ export function DesignBuilder() {
   const includeMeasurements =
     (st.customerType === "new" && st.newMode === "enter") || (st.customerType === "returning" && st.returningMode === "device" && st.deviceVerified)
 
+  const quote = quoteThobe({
+    fabric: st.fabric,
+    audience: st.audience,
+    sleeve: st.sleeve,
+    length: includeMeasurements ? st.measurements.length : undefined,
+  })
+  const audienceLabel = AUDIENCES.find((a) => a.id === st.audience)?.label ?? ""
+
   const measurementStatus = useMemo(() => {
     if (st.customerType === "new") {
       if (st.newMode === "enter") return "عميل جديد – المقاسات مرفقة"
@@ -217,13 +241,29 @@ export function DesignBuilder() {
 
   const fabricText = fabricLabel(st.fabric)
   const patternLabel = optionLabel(PATTERNS, st.pattern)
+  const sar = quote ? quoteSar(quote, st.quantity) : ""
+  const cardInfo = {
+    title: fabricText,
+    details: [
+      [audienceLabel, optionLabel(THOBE_STYLES, st.style)].filter(Boolean).join(" · "),
+      colorLabel && `اللون: ${colorLabel}`,
+      optionLabel(COLLARS, st.collar) && `الياقة: ${optionLabel(COLLARS, st.collar)}`,
+      optionLabel(SLEEVES, st.sleeve) && `الأكمام: ${optionLabel(SLEEVES, st.sleeve)}`,
+      optionLabel(BUTTONS, st.buttons) && `الجبزور: ${optionLabel(BUTTONS, st.buttons)}`,
+      optionLabel(POCKETS, st.pocket) && `الجيب: ${optionLabel(POCKETS, st.pocket)}`,
+    ].filter((x): x is string => !!x),
+    price: SHOW_PRICES && quote && quote.kind !== "ask" ? quoteText(quote) : "",
+    priceSar: quote ? quoteSar(quote) : "",
+  }
 
   const orderDetails = {
     kind: "design" as const,
     name: customer.name.trim(),
     phone: validatePhone(customer.phone).normalized || customer.phone.trim(),
     city,
-    fabric: product ? { ...product, catalog: true } : fabricText ? { title: fabricText } : undefined,
+    fabric: product ? { ...product, catalog: true } : undefined,
+    quote,
+    audience: audienceLabel,
     color: colorLabel,
     pattern: patternLabel,
     style: optionLabel(THOBE_STYLES, st.style),
@@ -249,10 +289,13 @@ export function DesignBuilder() {
   // ── Navigation ──
   const current = STEPS[step]
   const isLast = current.id === "review"
+  const showSection = (k: SectionKey) => document.getElementById(`section-${k}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
 
   const goNext = () => {
-    if (current.id !== "review" && sectionError(current.id, st)) {
+    const missing = current.sections.find((k) => sectionError(k, st))
+    if (missing) {
       setShowErrors(true)
+      showSection(missing)
       return
     }
     setShowErrors(false)
@@ -302,7 +345,7 @@ export function DesignBuilder() {
       document.getElementById("order-issues")?.scrollIntoView({ behavior: "smooth", block: "center" })
       return
     }
-    const unit = getProduct(st.fabric)?.price
+    const unit = quote?.unit
     const outcome = await order.send({
       buildUrl: (number, orderedAt) => whatsappHref(buildOrderMessage({ ...orderDetails, orderNumber: number, orderedAt })),
       // Runs once per order, only when WhatsApp actually opened. Opening WhatsApp is a
@@ -334,7 +377,7 @@ export function DesignBuilder() {
 
   // ── Summary rows ──
   const rows: { key: EditKey; k: string; v: string; err?: string }[] = [
-    { key: "fabric", k: "القماش", v: fabricText, err: sectionError("fabric", st) },
+    { key: "fabric", k: "القماش", v: [audienceLabel, fabricText].filter(Boolean).join(" · "), err: sectionError("fabric", st) },
     { key: "color", k: "اللون والنقشة", v: st.color ? [colorLabel, patternLabel].filter(Boolean).join(" · ") : "", err: sectionError("color", st) },
     { key: "collar", k: "التفصيل والياقة", v: [optionLabel(THOBE_STYLES, st.style), optionLabel(COLLARS, st.collar)].filter(Boolean).join(" · "), err: sectionError("collar", st) },
     { key: "sleeve", k: "الأكمام", v: optionLabel(SLEEVES, st.sleeve), err: sectionError("sleeve", st) },
@@ -343,7 +386,6 @@ export function DesignBuilder() {
     { key: "quantity", k: "الكمية", v: `${st.quantity} ${st.quantity === 1 ? "ثوب" : "ثياب"}` },
     { key: "measure", k: "المقاسات", v: measurementStatus, err: sectionError("measure", st) },
   ]
-  const doneCount = SECTION_KEYS.filter((k) => !sectionError(k, st)).length
 
   // The bar stays visible while typing too (on iPhone, focus can linger after the keyboard
   // closes, which used to leave the bar hidden). It only steps aside for the edit/summary sheets.
@@ -355,14 +397,8 @@ export function DesignBuilder() {
       <div className="card-surface -mt-8 p-4 sm:-mt-10 sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-semibold text-navy" data-testid="step-counter">
-            {current.id === "review" ? (
-              <>الخطوة الأخيرة: المراجعة والإرسال</>
-            ) : (
-              <>
-                الخطوة {step + 1} من {SECTION_KEYS.length}
-                <span className="font-normal text-muted-foreground"> · {current.short}</span>
-              </>
-            )}
+            الخطوة {step + 1} من {STEPS.length}
+            <span className="font-normal text-muted-foreground"> · {current.short}</span>
           </p>
           <button
             type="button"
@@ -370,13 +406,12 @@ export function DesignBuilder() {
             className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-ivory px-3 text-sm font-semibold text-navy-soft hover:bg-sky-soft lg:hidden"
           >
             <ClipboardList className="size-4" aria-hidden="true" />
-            الملخص ({doneCount}/{SECTION_KEYS.length})
+            ملخص ثوبك
           </button>
         </div>
         <div className="mt-3 flex gap-1" aria-hidden="true">
-          {/* One segment per section (7); on the final review step they are all complete. */}
-          {SECTION_KEYS.map((k, i) => (
-            <span key={k} className={cn("h-1.5 flex-1 rounded-full transition-colors duration-300", i <= step ? "bg-navy" : "bg-silver-light", i === step && "bg-sky")} />
+          {STEPS.map((s, i) => (
+            <span key={s.id} className={cn("h-1.5 flex-1 rounded-full transition-colors duration-300", i <= step ? "bg-navy" : "bg-silver-light", i === step && "bg-sky")} />
           ))}
         </div>
         <ol className="mt-3 hidden gap-1 md:flex" aria-label="خطوات التصميم">
@@ -403,12 +438,31 @@ export function DesignBuilder() {
         <div key={current.id} className="min-w-0 rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgba(1,29,69,0.04)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300 sm:p-7">
           <h2 className="type-h2 mb-5 text-navy">{current.title}</h2>
 
-          {current.id !== "review" && SECTION_COMPONENT[current.id]({ st, set, showErrors, saved })}
+          {current.id === "design" && (
+            <>
+              <UsualCutButton st={st} set={set} />
+              {/* Phones: the parts being chosen stay in view while scrolling the options. */}
+              <div className="sticky top-20 z-20 mt-4 flex h-40 items-center justify-center gap-4 rounded-2xl border border-navy/10 bg-[#e9eff6] p-2 shadow-md lg:hidden [@media(max-height:600px)]:static" data-testid="live-preview">
+                <ThobePreview look={st} view="chest" className="h-full w-auto" />
+                <ThobePreview look={st} view={st.sleeve === "half_sleeve" ? "full" : "cuff"} className="h-full w-auto" />
+              </div>
+            </>
+          )}
+          {current.sections.map((k, i) => {
+            // Colors depend on the fabric, so they appear once it is chosen.
+            if (k === "color" && !st.fabric) return null
+            return (
+              <section key={k} id={`section-${k}`} aria-label={SECTION_TITLE[k]} className={cn(current.id === "design" && "scroll-mt-64 lg:scroll-mt-24", (i > 0 || current.id === "design") && "mt-8 border-t border-navy/10 pt-6")}>
+                {current.sections.length > 1 && k !== "fabric" && <h3 className="type-h3 mb-4 text-navy">{SECTION_TITLE[k]}</h3>}
+                {SECTION_COMPONENT[k]({ st, set, showErrors, saved })}
+              </section>
+            )
+          })}
 
           {current.id === "review" && (
             <div className="space-y-8">
               <SummaryList rows={rows} onEdit={openEdit} showErrors={submitAttempted} />
-              <FinalPrice product={product} quantity={st.quantity} />
+              <FinalPrice quote={quote} quantity={st.quantity} lengthKnown={includeMeasurements && !!st.measurements.length} audience={st.audience} />
 
               <fieldset className="space-y-4">
                 <legend className="type-h3 mb-1 text-navy">بياناتك للتواصل</legend>
@@ -507,9 +561,21 @@ export function DesignBuilder() {
               </details>
 
               <AvailabilityNotice />
-              <p className="text-sm text-muted-foreground">
-                بعد الإرسال يراجع فريقنا طلبك عبر واتساب ويؤكد معك التفاصيل والسعر وموعد الاستلام.
-              </p>
+              <ThobeCard look={st} info={cardInfo} />
+              <div>
+                <h3 className="type-title text-navy">ماذا يحدث بعد الإرسال؟</h3>
+                <ol className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {AFTER_SENDING.map((x, i) => (
+                    <li key={x.title} className="flex gap-3 rounded-2xl border border-navy/10 p-3">
+                      <span className="num flex size-8 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-bold text-white">{i + 1}</span>
+                      <span>
+                        <span className="block font-semibold text-navy">{x.title}</span>
+                        <span className="block text-sm text-muted-foreground">{x.text}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
 
               {sent && (
                 <div className="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-800" role="status" data-testid="sent-status">
@@ -557,32 +623,20 @@ export function DesignBuilder() {
 
         {/* Live summary (desktop) */}
         <aside className="sticky top-24 hidden rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgba(1,29,69,0.04)] lg:block" aria-label="ملخص ثوبك">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="type-h3 text-navy">ملخص ثوبك</h2>
-            <span className="text-xs font-semibold text-muted-foreground">
-              اكتمل {doneCount} من {SECTION_KEYS.length}
-            </span>
-          </div>
-          {product && (
-            <div className="mb-3 flex items-center gap-3">
-              <span className="relative size-14 overflow-hidden rounded-xl bg-silver-light">
-                <FabricImage product={product} sizes="56px" compact />
-              </span>
-              <span className="text-sm">
-                <span className="block font-semibold text-navy">{product.title}</span>
-                <span className="block text-muted-foreground">قماش {product.type}</span>
-              </span>
-            </div>
-          )}
-          <SummaryList rows={rows} onEdit={openEdit} compact />
+          <h2 className="type-h3 text-navy">ثوبك أمامك</h2>
+          <PreviewPanel look={st} title={[fabricText, colorLabel].filter(Boolean).join(" · ")} className="h-72" />
+          <details className="mt-3">
+            <summary className="cursor-pointer text-sm font-semibold text-navy-soft">كل اختياراتك</summary>
+            <SummaryList rows={rows} onEdit={openEdit} compact />
+          </details>
           <div className="mt-4">
-            <FinalPrice product={product} quantity={st.quantity} />
+            <FinalPrice quote={quote} quantity={st.quantity} lengthKnown={includeMeasurements && !!st.measurements.length} audience={st.audience} />
           </div>
         </aside>
       </div>
 
       {/* Bottom spacer so the sticky bar never covers the last field (incl. iPhone safe area). */}
-      <div className="h-[calc(5.5rem+env(safe-area-inset-bottom))] sm:hidden" aria-hidden="true" />
+      <div className="h-[calc(9rem+env(safe-area-inset-bottom))] sm:hidden" aria-hidden="true" />
 
       {/* Mobile sticky controls */}
       <div
@@ -594,6 +648,20 @@ export function DesignBuilder() {
         data-testid="sticky-bar"
         aria-hidden={stickyHidden}
       >
+        {SHOW_PRICES && quote && (
+          <div className="mb-2 flex items-center gap-3 px-1 text-white">
+            <button type="button" onClick={() => setSummaryOpen(true)} className="size-12 shrink-0 overflow-hidden rounded-xl bg-[#e9eff6] p-1" aria-label="شاهد ثوبك كاملاً" tabIndex={stickyHidden ? -1 : 0}>
+              <ThobePreview look={st} className="size-full" />
+            </button>
+            <p className="flex min-w-0 flex-1 items-center justify-between gap-3" aria-live="polite" data-testid="sticky-price">
+              <span className="text-xs text-silver">{st.quantity > 1 ? `الإجمالي (${st.quantity} ثياب)` : "سعر ثوبك"}</span>
+              <span className="num text-end font-bold leading-snug">
+                {quoteText(quote, st.quantity)}
+                {sar && <span className="block text-xs font-medium text-silver">{sar}</span>}
+              </span>
+            </p>
+          </div>
+        )}
         <div className="flex gap-2">
           <button type="button" onClick={goBack} disabled={step === 0} className="btn btn-outline-light px-4" aria-label="الخطوة السابقة" tabIndex={stickyHidden ? -1 : 0}>
             <ArrowRight className="size-5" aria-hidden="true" />
@@ -623,6 +691,7 @@ export function DesignBuilder() {
 
       {/* Summary sheet (mobile) */}
       <EditSheet open={summaryOpen} onOpenChange={setSummaryOpen} title="ملخص ثوبك" description="اضغط على أي عنصر لتعديله.">
+        <PreviewPanel look={st} title={[fabricText, colorLabel].filter(Boolean).join(" · ")} className="mb-4 h-80" />
         <SummaryList rows={rows} onEdit={openEdit} />
       </EditSheet>
 
@@ -630,7 +699,7 @@ export function DesignBuilder() {
       <EditSheet
         open={editKey !== null}
         onOpenChange={(o) => !o && setEditKey(null)}
-        title={editKey === "quantity" ? "الكمية" : editKey ? `تعديل: ${STEPS.find((s) => s.id === editKey)?.title}` : ""}
+        title={editKey === "quantity" ? "الكمية" : editKey ? `تعديل: ${SECTION_TITLE[editKey]}` : ""}
         footer={
           <div className="flex gap-2">
             <button type="button" onClick={() => setEditKey(null)} className="btn btn-outline-dark">
@@ -657,33 +726,60 @@ export function DesignBuilder() {
   )
 }
 
-function FinalPrice({ product, quantity }: { product: ReturnType<typeof getProduct>; quantity: number }) {
-  if (!SHOW_PRICES || !product) return null
-  if (product.price === undefined)
-    return (
-      <div className="rounded-2xl bg-navy p-4 text-white" data-testid="final-price">
-        <p className="text-sm text-silver">السعر النهائي</p>
-        <p className="type-title">يُحدد عند تأكيد الطلب</p>
-        <p className="text-xs text-silver">{PRICE_LABEL}</p>
-      </div>
-    )
-  const discounted = product.compareAtPrice !== undefined && product.compareAtPrice > product.price
+function PreviewPanel({ look, title, className }: { look: DesignState; title: string; className?: string }) {
+  return (
+    <figure className="mt-3 rounded-2xl bg-[#e9eff6] p-3 text-center" data-testid="preview-panel">
+      <ThobePreview look={look} className={cn("mx-auto w-auto max-w-full", className)} />
+      <figcaption className="mt-2 text-xs text-muted-foreground">
+        {title && <span className="block text-sm font-semibold text-navy">{title}</span>}
+        رسم توضيحي، واللون تقريبي
+      </figcaption>
+    </figure>
+  )
+}
+
+function FinalPrice({ quote, quantity, lengthKnown, audience }: { quote: Quote | null; quantity: number; lengthKnown: boolean; audience: string }) {
+  if (!SHOW_PRICES || !quote) return null
+  const discounted = quote.compareAt !== undefined && quote.unit !== undefined && quote.compareAt > quote.unit
+  const deposit = depositOf(quote, quantity)
+  const sar = quoteSar(quote, quantity)
   return (
     <div className="rounded-2xl bg-navy p-4 text-white" data-testid="final-price">
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-sm text-silver">سعر الثوب</p>
         <p className="num">
-          <span className="text-lg font-bold">{formatPrice(product.price, product.currency)}</span>
-          {discounted && <s className="ms-2 text-sm text-silver-dark">{formatPrice(product.compareAtPrice!, product.currency)}</s>}
+          <span className="text-lg font-bold">{quoteText(quote)}</span>
+          {discounted && <s className="ms-2 text-sm text-silver-dark">{formatPrice(quote.compareAt!)}</s>}
         </p>
       </div>
-      {quantity > 1 && (
+      {quantity > 1 && quote.kind !== "ask" && (
         <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-white/10 pt-2">
           <p className="text-sm text-silver">الإجمالي ({quantity} ثياب)</p>
-          <p className="num text-xl font-bold text-sky">{formatPrice(product.price * quantity, product.currency)}</p>
+          <p className="num text-xl font-bold text-sky">{quoteText(quote, quantity)}</p>
         </div>
       )}
-      <p className="mt-1 text-xs text-silver">{PRICE_LABEL}</p>
+      {sar && (
+        <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-white/10 pt-2">
+          <p className="text-sm text-silver">بالريال السعودي</p>
+          <p className="num font-semibold">{sar}</p>
+        </div>
+      )}
+      <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-white/10 pt-2">
+        <p className="text-sm text-silver">العربون (50%)</p>
+        <p className="num font-semibold">{deposit !== undefined ? formatPrice(deposit) : "نصف السعر المؤكد"}</p>
+      </div>
+      <ul className="mt-3 space-y-1 text-xs text-silver">
+        <li>{PRICE_LABEL}</li>
+        {quote.kind !== "exact" && <li>السعر النهائي يُؤكد حسب القماش والمقاس.</li>}
+        {quote.surcharge > 0 && quote.kind !== "ask" ? (
+          <li>يشمل {formatPrice(LARGE_SURCHARGE)} لأن الطول فوق {LARGE_LENGTH} إنش.</li>
+        ) : (
+          !lengthKnown && audience !== "boys" && <li>يُضاف {formatPrice(LARGE_SURCHARGE)} إذا زاد الطول عن {LARGE_LENGTH} إنش.</li>
+        )}
+        <li>مدة التفصيل {TAILORING_TIME} من تأكيد الطلب.</li>
+        <li>{DELIVERY_NOTE}</li>
+        {sar && <li>السعر السعودي تقريبي على صرف {YER_PER_SAR} ر.ي للريال، ويُؤكد عند الطلب.</li>}
+      </ul>
     </div>
   )
 }
