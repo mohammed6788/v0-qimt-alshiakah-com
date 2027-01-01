@@ -21,7 +21,7 @@ export function HeroSection() {
         <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-700">
           <p className="eyebrow mb-5 rounded-full border border-sky/30 bg-white/5 px-4 py-2">
             <MapPin className="size-4" aria-hidden="true" />
-            خياطة رجالية في المكلا · الشرج
+            خياط رجالي في المكلا · الشرج
           </p>
           <h1 className="type-hero">
             ثوبك يُفصَّل لك{" "}
