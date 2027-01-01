@@ -8,9 +8,28 @@
 // on 4 Dec 2026.
 // ─────────────────────────────────────────────────────────────
 
+import { FULL_ADDRESS, PRODUCTS, formatPrice } from "@/lib/constants"
+
 export type FaqItem = { q: string; a: string }
 
+// Follows the price list in lib/constants.ts, so the answer never goes stale.
+const LOWEST_PRICE = Math.min(...PRODUCTS.flatMap((p) => (p.price === undefined ? [] : [p.price])))
+
 export const FAQ: FaqItem[] = [
+  // The first three answer what people in Mukalla type into Google (Search Console
+  // and Google suggestions, 1 Jan 2027).
+  {
+    q: "أين أجد خياط رجالي في المكلا؟",
+    a: `محل قمة الشياكة للخياطة الرجالية في ${FULL_ADDRESS}. تجد موقعنا على الخريطة في صفحة «تواصل معنا».`,
+  },
+  {
+    q: "كم سعر تفصيل الثوب الرجالي في المكلا؟",
+    a: `يبدأ سعر الثوب الرجالي عندنا من ${formatPrice(LOWEST_PRICE)} شامل القماش والتفصيل، ويختلف حسب القماش. تجد سعر كل قماش في صفحة الأقمشة، وتحسب سعر ثوبك في «صمم ثوبك».`,
+  },
+  {
+    q: "كيف أختار أفضل خياط في المكلا؟",
+    a: "اقرأ تقييمات الزبائن على خرائط Google، واسأل عن السعر الكامل وموعد الاستلام قبل الطلب، وتأكد أن الخياط يراجع معك المقاسات قبل القص ويعدّل الخطأ إذا كان منه. ونحن نعدّل مجاناً أي خطأ منّا في المقاس أو التفصيل المتفق عليه.",
+  },
   {
     q: "كم تستغرق مدة تفصيل الثوب وتسليمه؟",
     a: "يستغرق التفصيل عادةً من 5 إلى 7 أيام من تأكيد الطلب، ونحدد معك موعد الاستلام عند التأكيد. وإذا طرأ أي تغيير نبلغك مباشرة.",
