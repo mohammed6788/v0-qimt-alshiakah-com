@@ -21,9 +21,9 @@ const plexArabic = IBM_Plex_Sans_Arabic({
 // Search Console verification is set in Vercel → Settings → Environment Variables.
 const GOOGLE_SITE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim()
 
-const DEFAULT_TITLE = "قمة الشياكة | خياطة رجالية وتفصيل ثياب في المكلا"
+const DEFAULT_TITLE = "خياط رجالي في المكلا – تفصيل ثياب رجالية | قمة الشياكة"
 const DEFAULT_DESCRIPTION =
-  "خياطة رجالية في المكلا – الشرج: تفصيل ثياب رجالية وثوب سعودي حسب المقاس، أقمشة فاخرة، وحفظ المقاسات، وطلب سهل عبر واتساب من داخل المكلا وخارجها."
+  "قمة الشياكة: خياط رجالي في المكلا، الشرج. تفصيل ثوب سعودي وكويتي وإماراتي ويمني على مقاسك، أقمشة ثياب بأسعار واضحة، وتوصيل لكل حضرموت واليمن."
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -31,7 +31,9 @@ export const metadata: Metadata = {
   description: DEFAULT_DESCRIPTION,
   applicationName: BRAND.name,
   keywords: [
+    "خياط رجالي في المكلا",
     "خياطة رجالية في المكلا",
+    "خياط حضرموت",
     "تفصيل ثياب رجالية",
     "تفصيل ثوب سعودي",
     "خياطة ثياب في حضرموت",

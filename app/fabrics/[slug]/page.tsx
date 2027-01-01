@@ -26,7 +26,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const p = getProduct(slug)
   if (!p) return {}
   const name = p.title.startsWith("قماش") ? p.title : `قماش ${p.title}`
-  const title = `${name}${p.origin ? ` – ${p.origin}` : ""}`
+  // People search for this fabric as one word, so the search title carries both spellings.
+  const alsoKnownAs = p.slug === "semiramis-pure" ? " (سميراميس)" : ""
+  const title = `${name}${alsoKnownAs}${p.origin ? ` – ${p.origin}` : ""}`
   const description = `${p.description}. اطلب ${p.title} وتفصيل ثوبك الرجالي من قمة الشياكة في المكلا.`
   return {
     title,

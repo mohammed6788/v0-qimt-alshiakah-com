@@ -6,7 +6,7 @@ import { JsonLd } from "@/components/json-ld"
 import { breadcrumbSchema } from "@/lib/breadcrumbs"
 
 export const metadata: Metadata = {
-  title: "صمم ثوبك – تفصيل ثوب سعودي حسب المقاس",
+  title: "تفصيل ثوب رجالي على مقاسك – سعودي وكويتي ويمني",
   description:
     "صمّم ثوبك الرجالي خطوة بخطوة: القماش، اللون، الياقة، الأكمام، الأزرار والمقاس، ثم أرسل طلب التفصيل جاهزاً عبر واتساب إلى قمة الشياكة في المكلا.",
   alternates: { canonical: "/design" },

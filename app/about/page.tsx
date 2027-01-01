@@ -9,7 +9,7 @@ import { BRAND, IMAGES } from "@/lib/constants"
 import { breadcrumbSchema } from "@/lib/breadcrumbs"
 
 export const metadata: Metadata = {
-  title: "من نحن – قصة قمة الشياكة",
+  title: "من نحن – خياط رجالي في المكلا، حضرموت",
   description:
     "قمة الشياكة للخياطة الرجالية في المكلا: شغف بالتفصيل الدقيق، جودة وإتقان، التزام بالمواعيد، وطموح لبناء علامة متخصصة في الخياطة الرجالية.",
   alternates: { canonical: "/about" },

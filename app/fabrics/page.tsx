@@ -8,9 +8,9 @@ import { PRODUCTS, SITE_URL } from "@/lib/constants"
 import { breadcrumbSchema } from "@/lib/breadcrumbs"
 
 export const metadata: Metadata = {
-  title: "أقمشة ثياب رجالية – الأنواع والمناشئ",
+  title: "أقمشة ثياب رجالية في المكلا – الأنواع والأسعار",
   description:
-    "تصفح أقمشة الثياب الرجالية في قمة الشياكة بالمكلا: ياباني، سميرا أميس، خلية النحل، كوري، صيني ومسهم. تعرّف على الأنواع والأسعار شاملة التفصيل.",
+    "محل أقمشة ثياب رجالية في المكلا: ياباني، سميراميس (سميرا أميس)، خلية النحل، كوري، صيني ومسهم. تعرّف على الأنواع والأسعار شاملة التفصيل.",
   alternates: { canonical: "/fabrics" },
   openGraph: pageOpenGraph("/fabrics", "أقمشة ثياب رجالية | قمة الشياكة"),
 }

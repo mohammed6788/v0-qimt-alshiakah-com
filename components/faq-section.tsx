@@ -24,7 +24,7 @@ export function FaqSection() {
           <h2 id="faq-title" className="type-h2 mt-2 text-navy">
             كل ما تحتاج معرفته قبل طلبك
           </h2>
-          <p className="mt-3 text-muted-foreground text-pretty">مدة التفصيل، أنواع القَصّات، المقاسات، والتوصيل لخارج المكلا.</p>
+          <p className="mt-3 text-muted-foreground text-pretty">عنوان المحل، أسعار التفصيل، المدة، أنواع القَصّات، المقاسات، والتوصيل لخارج المكلا.</p>
           <figure className="mt-6 overflow-hidden rounded-3xl bg-ivory">
             <span className="relative block aspect-[4/3] w-full">
               <Image src="/services-kids-thobe.webp" alt="ثوب أطفال أبيض بياقة سعودية وجيب صدر" fill sizes="(max-width: 1024px) 100vw, 40vw" className="object-cover object-top" />

@@ -9,9 +9,9 @@ import { MEASUREMENT_FIELDS } from "@/lib/tailoring"
 import { breadcrumbSchema } from "@/lib/breadcrumbs"
 
 export const metadata: Metadata = {
-  title: "حفظ المقاسات وإعادة الطلب",
+  title: "طريقة قياس الثوب الرجالي وحفظ مقاساتك",
   description:
-    "احفظ مقاسات ثوبك مرة واحدة وأعد طلب التفصيل من قمة الشياكة دون إعادة أخذ المقاس في كل مرة. مناسب للعملاء داخل المكلا وخارجها.",
+    "طريقة أخذ قياس الثوب الرجالي بالإنش خطوة بخطوة: الطول والكتف والعرض وطول اليد، ثم احفظ مقاساتك وأعد طلب التفصيل من قمة الشياكة في المكلا.",
   alternates: { canonical: "/measurements" },
   openGraph: pageOpenGraph("/measurements", "حفظ المقاسات وإعادة الطلب | قمة الشياكة"),
 }
@@ -94,7 +94,7 @@ export default function MeasurementsPage() {
         <div className="container-site grid gap-10 lg:grid-cols-2">
           <div>
             <p className="eyebrow !text-navy-soft">دليل القياس</p>
-            <h2 className="type-h2 mt-2 text-navy">كيف تأخذ مقاساتك بدقة؟</h2>
+            <h2 className="type-h2 mt-2 text-navy">طريقة قياس الثوب الرجالي بدقة</h2>
             <ul className="mt-6 space-y-3">
               {TIPS.map((t) => (
                 <li key={t} className="flex gap-3 text-navy">
