@@ -11,7 +11,7 @@ import { EVENTS } from "@/lib/analytics"
 import { breadcrumbSchema } from "@/lib/breadcrumbs"
 
 export const metadata: Metadata = {
-  title: "تواصل معنا – موقع المحل في المكلا الشرج",
+  title: "خياط في الشرج، المكلا – العنوان والخريطة والتواصل",
   description:
     `تواصل مع قمة الشياكة للخياطة الرجالية عبر واتساب أو الاتصال المباشر، أو زرنا في: ${FULL_ADDRESS}. نستقبل الطلبات من خارج المكلا.`,
   alternates: { canonical: "/contact" },
